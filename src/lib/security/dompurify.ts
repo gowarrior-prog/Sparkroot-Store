@@ -1,21 +1,25 @@
-import DOMPurify from "isomorphic-dompurify";
+import sanitizeHtml from "sanitize-html";
 
 /**
- * Strips all HTML/script payloads on the client/SSR using isomorphic-dompurify.
+ * Strips all HTML/script payloads on client, SSR, and API schemas without jsdom.
  */
 export function sanitizeClientText(input: string): string {
-  return DOMPurify.sanitize(input, {
-    ALLOWED_TAGS: [],
-    ALLOWED_ATTR: [],
-  }).trim();
+  return sanitizeHtml(input, {
+    allowedTags: [],
+    allowedAttributes: {},
+    disallowedTagsMode: "discard",
+  })
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim();
 }
 
 /**
  * Sanitizes rich HTML for safe rendering where HTML formatting is explicitly needed.
  */
 export function sanitizeClientHtml(input: string): string {
-  return DOMPurify.sanitize(input, {
-    ALLOWED_TAGS: ["b", "i", "em", "strong", "p", "br", "ul", "ol", "li"],
-    ALLOWED_ATTR: [],
-  });
+  return sanitizeHtml(input, {
+    allowedTags: ["b", "i", "em", "strong", "p", "br", "ul", "ol", "li"],
+    allowedAttributes: {},
+    disallowedTagsMode: "discard",
+  }).trim();
 }
