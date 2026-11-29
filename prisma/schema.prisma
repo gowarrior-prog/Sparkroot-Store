@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  COMPLETED
+  REJECTED
+}
+
+enum MessageStatus {
+  UNREAD
+  REPLIED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String
+  role      UserRole @default(CUSTOMER)
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  description String
+  tint        String
+  darkTint    String
+  iconKey     String
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id             String      @id @default(cuid())
+  slug           String      @unique
+  name           String
+  categoryId     String
+  category       Category    @relation(fields: [categoryId], references: [id])
+  price          Int
+  compareAtPrice Int?
+  tag            String?
+  isNewArrival   Boolean     @default(false)
+  isBestSeller   Boolean     @default(false)
+  tileBg         String
+  darkTileBg     String
+  svgKey         String
+  images         String[]    @default([])
+  colors         Json        @default("[]")
+  sizes          String[]    @default([])
+  description    String
+  stock          Int         @default(0)
+  orderItems     OrderItem[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([categoryId])
+  @@index([createdAt(sort: Desc)])
+  @@index([isNewArrival])
+  @@index([isBestSeller])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNumber   String      @unique
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id])
+  customerName  String
+  phone         String
+  email         String?
+  city          String
+  address       String
+  notes         String?
+  subtotal      Int
+  discount      Int         @default(0)
+  deliveryFee   Int         @default(0)
+  total         Int
+  paymentMethod String      @default("COD")
+  status        OrderStatus @default(PENDING)
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  price     Int
+  quantity  Int
+}
+
+model Coupon {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  discountPercent Int
+  minOrder        Int      @default(0)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    MessageStatus @default(UNREAD)
+  createdAt DateTime      @default(now())
+}
+
+model ReturnRequest {
+  id        String       @id @default(cuid())
+  orderId   String
+  email     String
+  reason    String
+  details   String
+  status    ReturnStatus @default(REQUESTED)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model StoreSettings {
+  id                    String  @id @default("default")
+  storeName             String  @default("SparkRoot")
+  tagline               String  @default("Everything Store")
+  freeDeliveryThreshold Int     @default(3000)
+  deliveryFee           Int     @default(250)
+  supportEmail          String
+  supportPhone          String
+  address               String
+  codEnabled            Boolean @default(true)
+}
