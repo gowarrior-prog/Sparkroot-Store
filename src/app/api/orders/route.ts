@@ -93,12 +93,28 @@ export async function POST(req: Request) {
       typeof body.couponCode === "string"
         ? sanitizePlainText(body.couponCode, 40).toUpperCase()
         : "";
-    const orderNumber = `SR-${Math.floor(1000 + Math.random() * 9000)}`;
+    const orderNumber = `SR-${Date.now().toString(36).slice(-3).toUpperCase()}${Math.floor(100 + Math.random() * 900)}`;
 
-    const dbProducts = await prisma.product.findMany({
-      where: { id: { in: requestedItems.map((i: { productId: string }) => i.productId) } },
-      select: { id: true, name: true, price: true, stock: true },
-    });
+    const [dbProducts, coupon, settings] = await Promise.all([
+      prisma.product.findMany({
+        where: {
+          id: {
+            in: requestedItems.map((i: { productId: string }) => i.productId),
+          },
+        },
+        select: { id: true, name: true, price: true, stock: true },
+      }),
+      rawCouponCode
+        ? prisma.coupon.findUnique({
+            where: { code: rawCouponCode },
+            select: { active: true, discountPercent: true, minOrder: true },
+          })
+        : Promise.resolve(null),
+      prisma.storeSettings.findUnique({
+        where: { id: "default" },
+        select: { freeDeliveryThreshold: true, deliveryFee: true },
+      }),
+    ]);
     const productById = new Map(dbProducts.map((p) => [p.id, p]));
 
     const verifiedItems: Array<{
@@ -134,21 +150,11 @@ export async function POST(req: Request) {
       0
     );
 
-    let discount = 0;
-    if (rawCouponCode) {
-      const coupon = await prisma.coupon.findUnique({
-        where: { code: rawCouponCode },
-        select: { active: true, discountPercent: true, minOrder: true },
-      });
-      if (coupon && coupon.active && subtotal >= coupon.minOrder) {
-        discount = Math.round((subtotal * coupon.discountPercent) / 100);
-      }
-    }
+    const discount =
+      coupon && coupon.active && subtotal >= coupon.minOrder
+        ? Math.round((subtotal * coupon.discountPercent) / 100)
+        : 0;
 
-    const settings = await prisma.storeSettings.findUnique({
-      where: { id: "default" },
-      select: { freeDeliveryThreshold: true, deliveryFee: true },
-    });
     const freeThreshold = settings?.freeDeliveryThreshold ?? 3000;
     const baseDeliveryFee = settings?.deliveryFee ?? 250;
     const deliveryFee = subtotal >= freeThreshold ? 0 : baseDeliveryFee;
@@ -170,12 +176,14 @@ export async function POST(req: Request) {
     }
 
     const created = await prisma.$transaction(async (tx) => {
-      for (const item of verifiedItems) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { decrement: item.quantity } },
-        });
-      }
+      await Promise.all(
+        verifiedItems.map((item) =>
+          tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { decrement: item.quantity } },
+          })
+        )
+      );
 
       return tx.order.create({
         data: {

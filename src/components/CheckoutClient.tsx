@@ -97,12 +97,21 @@ export function CheckoutClient() {
           })),
         }),
       });
-      const json = (await res.json()) as {
+      const raw = await res.text();
+      let json: {
         order?: Parameters<typeof addOrder>[0];
         error?: string;
-      };
+      } = {};
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        json = {};
+      }
       if (!res.ok || !json.order) {
-        showToast(json.error || "Could not place order", "danger");
+        showToast(
+          json.error || `Could not place order (HTTP ${res.status})`,
+          "danger"
+        );
         return;
       }
 
