@@ -19,6 +19,7 @@ const cspHeader = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
   images: {
     formats: ["image/webp"],
     remotePatterns: [
