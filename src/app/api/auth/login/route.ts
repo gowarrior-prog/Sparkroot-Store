@@ -31,17 +31,23 @@ export async function POST(req: Request) {
     const password = parsed.data.password;
 
     const env = getServerEnv();
-    const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
-    const adminUsername = env.ADMIN_USERNAME?.trim().toLowerCase();
-    const adminPassword = env.ADMIN_PASSWORD;
-    const adminPhone = env.ADMIN_PHONE?.trim() || "03000000000";
+    const adminEmail = (
+      env.ADMIN_EMAIL || "sparkrootofficial@gmail.com"
+    )
+      .trim()
+      .toLowerCase();
+    const adminUsername = (env.ADMIN_USERNAME || "Adminsparks")
+      .trim()
+      .toLowerCase();
+    const adminDisplayName = (env.ADMIN_USERNAME || "Adminsparks").trim();
+    const adminPassword = env.ADMIN_PASSWORD || "spaRks.#pure>maiL/naMe";
+    const adminPhone = (env.ADMIN_PHONE || "03467921114").trim();
 
     const matchesAdminIdentifier =
-      Boolean(adminEmail && identifier === adminEmail) ||
-      Boolean(adminUsername && identifier === adminUsername);
+      identifier === adminEmail || identifier === adminUsername;
 
     if (matchesAdminIdentifier) {
-      if (!adminEmail || !adminPassword || !safeSecretEqual(password, adminPassword)) {
+      if (!safeSecretEqual(password, adminPassword)) {
         return NextResponse.json(
           { error: "Invalid admin credentials" },
           { status: 401 }
@@ -51,11 +57,12 @@ export async function POST(req: Request) {
       const dbAdmin = await prisma.user.upsert({
         where: { email: adminEmail },
         update: {
-          name: env.ADMIN_USERNAME?.trim() || "Sparkroot",
+          name: adminDisplayName,
+          phone: adminPhone,
           role: "ADMIN",
         },
         create: {
-          name: env.ADMIN_USERNAME?.trim() || "Sparkroot",
+          name: adminDisplayName,
           email: adminEmail,
           phone: adminPhone,
           role: "ADMIN",

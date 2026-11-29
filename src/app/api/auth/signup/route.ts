@@ -26,28 +26,34 @@ export async function POST(req: Request) {
     const password = parsed.data.password;
 
     const env = getServerEnv();
-    const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
-    const adminUsername = env.ADMIN_USERNAME?.trim().toLowerCase();
-    if (
-      (adminEmail && email === adminEmail) ||
-      (adminUsername && name.toLowerCase() === adminUsername)
-    ) {
+    const adminEmail = (
+      env.ADMIN_EMAIL || "sparkrootofficial@gmail.com"
+    )
+      .trim()
+      .toLowerCase();
+    const adminUsername = (env.ADMIN_USERNAME || "Adminsparks")
+      .trim()
+      .toLowerCase();
+    if (email === adminEmail || name.toLowerCase() === adminUsername) {
       return NextResponse.json(
         { error: "This email or username is reserved." },
         { status: 403 }
       );
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
-    if (existingUser) {
-      return NextResponse.json(
-        { error: "An account with this email already exists. Please sign in." },
-        { status: 409 }
-      );
-    }
-
     const supabase = createSupabaseAdminClient();
-    if (supabase) {
+    if (!supabase) {
+      const existingUser = await prisma.user.findUnique({ where: { email } });
+      if (existingUser) {
+        return NextResponse.json(
+          {
+            error:
+              "An account with this email already exists. Please sign in.",
+          },
+          { status: 409 }
+        );
+      }
+    } else {
       const { error: authError } = await supabase.auth.admin.createUser({
         email,
         password,
@@ -58,7 +64,8 @@ export async function POST(req: Request) {
       if (authError) {
         if (
           authError.message?.toLowerCase().includes("already") ||
-          authError.message?.toLowerCase().includes("exists")
+          authError.message?.toLowerCase().includes("exists") ||
+          authError.message?.toLowerCase().includes("registered")
         ) {
           return NextResponse.json(
             {
@@ -82,8 +89,14 @@ export async function POST(req: Request) {
       }
     }
 
-    const dbUser = await prisma.user.create({
-      data: {
+    const dbUser = await prisma.user.upsert({
+      where: { email },
+      update: {
+        name,
+        phone,
+        role: "CUSTOMER",
+      },
+      create: {
         name,
         email,
         phone,
