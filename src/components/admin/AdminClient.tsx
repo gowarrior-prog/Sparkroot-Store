@@ -27,6 +27,7 @@ import {
 import { Logo } from "@/components/Logo";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { ActiveUsersCard } from "@/components/admin/ActiveUsersCard";
 import { formatPKR } from "@/lib/format";
 import { calculateOrderStats } from "@/lib/calculations";
 import { convertFileToWebp, PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
@@ -791,6 +792,8 @@ export function AdminClient() {
                 </span>
               </div>
             </div>
+
+            <ActiveUsersCard />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-7 p-6 rounded-[24px] bg-card border border-line space-y-4">

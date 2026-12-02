@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Space_Grotesk, IBM_Plex_Sans, Inter } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastContainer } from "@/components/Toast";
 import { StoreHydrator } from "@/components/StoreHydrator";
+import { VisitorTracker } from "@/components/VisitorTracker";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -43,11 +43,10 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-bg text-fg font-sans">
-        <ThemeProvider>
           <StoreHydrator />
+          <VisitorTracker />
           {children}
           <ToastContainer />
-        </ThemeProvider>
       </body>
     </html>
   );
