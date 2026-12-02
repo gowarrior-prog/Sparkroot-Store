@@ -14,54 +14,88 @@ interface PageBreakdown {
   count: number;
 }
 
+type ConnectionState = "connecting" | "live" | "error" | "unavailable";
+
 export function ActiveUsersCard() {
   const [activeCount, setActiveCount] = useState<number>(0);
   const [pageBreakdown, setPageBreakdown] = useState<PageBreakdown[]>([]);
-  const [connected, setConnected] = useState<boolean>(false);
+  const [connState, setConnState] = useState<ConnectionState>("connecting");
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
-    if (!supabase) return;
+    if (!supabase) {
+      setConnState("unavailable");
+      return;
+    }
 
-    const channel = supabase.channel("online-users");
+    let cancelled = false;
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
 
-    const syncPresence = () => {
-      const state = channel.presenceState<PresencePayload>();
-      const entries = Object.entries(state);
-      setActiveCount(entries.length);
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      const channel = supabase.channel("online-users");
+      activeChannel = channel;
 
-      const countsByPath = new Map<string, number>();
-      for (const [, metas] of entries) {
-        const latest = metas[metas.length - 1];
-        const path =
-          typeof latest?.pathname === "string" && latest.pathname.length > 0
-            ? latest.pathname
-            : "/";
-        countsByPath.set(path, (countsByPath.get(path) ?? 0) + 1);
-      }
+      const syncPresence = () => {
+        if (cancelled) return;
+        const state = channel.presenceState<PresencePayload>();
+        const entries = Object.entries(state);
+        setActiveCount(entries.length);
 
-      const sorted = Array.from(countsByPath.entries())
-        .map(([pathname, count]) => ({ pathname, count }))
-        .sort((a, b) => b.count - a.count || a.pathname.localeCompare(b.pathname));
-
-      setPageBreakdown(sorted);
-    };
-
-    channel
-      .on("presence", { event: "sync" }, syncPresence)
-      .on("presence", { event: "join" }, syncPresence)
-      .on("presence", { event: "leave" }, syncPresence)
-      .subscribe((status) => {
-        setConnected(status === "SUBSCRIBED");
-        if (status === "SUBSCRIBED") {
-          syncPresence();
+        const countsByPath = new Map<string, number>();
+        for (const [, metas] of entries) {
+          const latest = metas[metas.length - 1];
+          const path =
+            typeof latest?.pathname === "string" && latest.pathname.length > 0
+              ? latest.pathname
+              : "/";
+          countsByPath.set(path, (countsByPath.get(path) ?? 0) + 1);
         }
-      });
+
+        const sorted = Array.from(countsByPath.entries())
+          .map(([pathname, count]) => ({ pathname, count }))
+          .sort(
+            (a, b) => b.count - a.count || a.pathname.localeCompare(b.pathname)
+          );
+
+        setPageBreakdown(sorted);
+      };
+
+      channel
+        .on("presence", { event: "sync" }, syncPresence)
+        .on("presence", { event: "join" }, syncPresence)
+        .on("presence", { event: "leave" }, syncPresence)
+        .subscribe((status, err) => {
+          if (cancelled) return;
+          if (status === "SUBSCRIBED") {
+            setConnState("live");
+            syncPresence();
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.error("Supabase Realtime Presence error:", status, err);
+            setConnState("error");
+          } else if (status === "CLOSED") {
+            setConnState("connecting");
+          }
+        });
+    }, 50);
 
     return () => {
-      void supabase.removeChannel(channel);
+      cancelled = true;
+      clearTimeout(timer);
+      if (activeChannel) {
+        void activeChannel.unsubscribe();
+      }
     };
   }, []);
+
+  const statusLabel =
+    connState === "live"
+      ? "Live"
+      : connState === "error"
+        ? "Realtime offline"
+        : connState === "unavailable"
+          ? "Not configured"
+          : "Connecting";
 
   return (
     <div className="p-6 rounded-[24px] bg-card border border-line space-y-5">
@@ -82,20 +116,22 @@ export function ActiveUsersCard() {
                 <span className="relative flex h-2 w-2" aria-hidden="true">
                   <span
                     className={
-                      connected
+                      connState === "live"
                         ? "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"
                         : "hidden"
                     }
                   />
                   <span
                     className={
-                      connected
+                      connState === "live"
                         ? "relative inline-flex rounded-full h-2 w-2 bg-emerald-500"
-                        : "relative inline-flex rounded-full h-2 w-2 bg-muted"
+                        : connState === "error"
+                          ? "relative inline-flex rounded-full h-2 w-2 bg-danger"
+                          : "relative inline-flex rounded-full h-2 w-2 bg-muted"
                     }
                   />
                 </span>
-                <span>{connected ? "Live" : "Connecting"}</span>
+                <span>{statusLabel}</span>
               </span>
             </div>
           </div>

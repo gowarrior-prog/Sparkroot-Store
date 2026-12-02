@@ -36,15 +36,11 @@ export function VisitorTracker() {
     if (isAdminRoute) {
       subscribedRef.current = false;
       if (channelRef.current) {
-        const supabase = createSupabaseBrowserClient();
         const ch = channelRef.current;
         channelRef.current = null;
-        void ch.untrack().catch(() => {});
-        if (supabase) {
-          void supabase.removeChannel(ch);
-        } else {
+        void ch.untrack().finally(() => {
           void ch.unsubscribe();
-        }
+        });
       }
       return;
     }
@@ -73,8 +69,9 @@ export function VisitorTracker() {
     return () => {
       subscribedRef.current = false;
       channelRef.current = null;
-      void channel.untrack().catch(() => {});
-      void supabase.removeChannel(channel);
+      void channel.untrack().finally(() => {
+        void channel.unsubscribe();
+      });
     };
   }, [isAdminRoute]);
 
