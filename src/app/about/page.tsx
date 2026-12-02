@@ -23,11 +23,6 @@ const PILLARS = [
   },
 ];
 
-const FACTS = [
-  { label: "Founded", value: "2026" },
-  { label: "Based in", value: "Lahore, Pakistan" },
-  { label: "We deliver to", value: "Nationwide (COD)" },
-];
 
 export default function AboutPage() {
   return (
@@ -121,21 +116,6 @@ export default function AboutPage() {
               with transparent PKR pricing and nationwide Cash on Delivery.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {FACTS.map((fact) => (
-                <div
-                  key={fact.label}
-                  className="flex flex-col gap-1.5 p-5 rounded-[22px] bg-tile"
-                >
-                  <span className="text-xs font-semibold tracking-[0.14em] uppercase text-muted">
-                    {fact.label}
-                  </span>
-                  <span className="font-heading text-[20px] font-bold text-fg">
-                    {fact.value}
-                  </span>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
@@ -150,7 +130,7 @@ export default function AboutPage() {
                 Questions? We are here to help
               </h2>
               <p className="text-base opacity-85">
-                +92 300 0000000 · Mon–Sat, 10am to 8pm
+                +92 3467292114
               </p>
             </div>
             <Link

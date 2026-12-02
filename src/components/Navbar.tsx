@@ -256,23 +256,8 @@ export function Navbar({
             </form>
 
             {/* Theme toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-fg hover:bg-tile transition-colors cursor-pointer"
-              aria-label="Toggle theme"
-              title={
-                theme === "sparkroot-dark"
-                  ? "Switch to light mode"
-                  : "Switch to dark mode"
-              }
-            >
-              {mounted && theme === "sparkroot-dark" ? (
-                <Sun className="h-[18px] w-[18px]" />
-              ) : (
-                <Moon className="h-[18px] w-[18px]" />
-              )}
-            </button>
+        
+         
 
             {/* Wishlist */}
             <Link

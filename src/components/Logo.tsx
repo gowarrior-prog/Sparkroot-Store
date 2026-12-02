@@ -49,31 +49,34 @@ export function Logo({
         className
       )}
     >
+      {/* Circle + Border around the mark */}
       <span
-        className="relative inline-block shrink-0"
+        className="relative inline-flex items-center justify-center rounded-full border border-neutral-300 shrink-0 overflow-hidden"
         style={{ width: dim, height: dim }}
         aria-hidden="true"
       >
-        <span
-          className={cn(
-            "absolute inset-0",
-            animate && "animate-mark-top"
-          )}
-          style={{
-            ...maskStyle,
-            clipPath: "polygon(0 0, 100% 0, 100% 50.4%, 0 50.4%)",
-          }}
-        />
-        <span
-          className={cn(
-            "absolute inset-0",
-            animate && "animate-mark-bottom"
-          )}
-          style={{
-            ...maskStyle,
-            clipPath: "polygon(0 49.6%, 100% 49.6%, 100% 100%, 0 100%)",
-          }}
-        />
+        <span className="relative w-[70%] h-[70%]">
+          <span
+            className={cn(
+              "absolute inset-0",
+              animate && "animate-mark-top"
+            )}
+            style={{
+              ...maskStyle,
+              clipPath: "polygon(0 0, 100% 0, 100% 50.4%, 0 50.4%)",
+            }}
+          />
+          <span
+            className={cn(
+              "absolute inset-0",
+              animate && "animate-mark-bottom"
+            )}
+            style={{
+              ...maskStyle,
+              clipPath: "polygon(0 49.6%, 100% 49.6%, 100% 100%, 0 100%)",
+            }}
+          />
+        </span>
       </span>
 
       {showWordmark && (

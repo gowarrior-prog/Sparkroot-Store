@@ -19,7 +19,6 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { Footer } from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useAdminStore } from "@/store/adminStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useToastStore } from "@/store/toastStore";
@@ -85,12 +84,6 @@ export function HomeClient({
     () => products.filter((p) => p.isBestSeller).slice(0, 4),
     [products]
   );
-
-  const handleNewsletterSubmit = newsletterForm.handleSubmit((data) => {
-    setSubscribedEmail(data.email);
-    showToast("Subscribed to SparkRoot updates");
-    newsletterForm.reset();
-  });
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg">
@@ -205,7 +198,9 @@ export function HomeClient({
               <span
                 className={cn(
                   "text-xs font-medium transition-colors",
-                  activeCategory === "all" ? "text-fg font-semibold" : "text-muted"
+                  activeCategory === "all"
+                    ? "text-fg font-semibold"
+                    : "text-muted"
                 )}
               >
                 All
@@ -240,7 +235,9 @@ export function HomeClient({
                   <span
                     className={cn(
                       "text-xs font-medium transition-colors",
-                      isSelected ? "text-fg font-semibold" : "text-muted group-hover:text-fg"
+                      isSelected
+                        ? "text-fg font-semibold"
+                        : "text-muted group-hover:text-fg"
                     )}
                   >
                     {cat.name}
@@ -298,7 +295,7 @@ export function HomeClient({
                 </Button>
               </div>
             ) : (
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {filteredProducts.map((product, idx) => (
                   <ProductCard
                     key={product.id}
@@ -320,7 +317,7 @@ export function HomeClient({
                 title="New arrivals"
                 rightText={`${products.length} products`}
               />
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {newArrivals.map((product, idx) => (
                   <ProductCard
                     key={product.id}
@@ -349,7 +346,7 @@ export function HomeClient({
                   </button>
                 }
               />
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {bestSellers.map((product, idx) => (
                   <ProductCard
                     key={product.id}
@@ -477,53 +474,7 @@ export function HomeClient({
         <section
           id="newsletter"
           className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-16"
-        >
-          <div className="rounded-[28px] border border-line bg-card p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-1.5 max-w-md">
-              <h2 className="font-heading text-xl sm:text-2xl font-bold text-fg">
-                Get weekly drops &amp; deals
-              </h2>
-              <p className="text-xs sm:text-sm text-muted">
-                No spam — just new arrivals, restocks and subscriber-only offers.
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleNewsletterSubmit}
-              noValidate
-              className="w-full max-w-md"
-            >
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <Input
-                  type="email"
-                  name="email"
-                  value={newsletterForm.values.email}
-                  onChange={newsletterForm.onChange}
-                  onBlur={newsletterForm.onBlur}
-                  placeholder="you@example.com"
-                  aria-label="Email address"
-                  aria-invalid={Boolean(newsletterForm.errors.email)}
-                  className={cn(
-                    newsletterForm.errors.email && "border-danger"
-                  )}
-                />
-                <Button type="submit" className="shrink-0">
-                  Subscribe
-                </Button>
-              </div>
-              {newsletterForm.errors.email && (
-                <p className="mt-1.5 pl-3 text-xs text-danger" role="alert">
-                  {newsletterForm.errors.email}
-                </p>
-              )}
-              {subscribedEmail && !newsletterForm.errors.email && (
-                <p className="mt-1.5 pl-3 text-xs text-muted">
-                  Subscribed with {subscribedEmail}.
-                </p>
-              )}
-            </form>
-          </div>
-        </section>
+        ></section>
       </main>
 
       <Footer />

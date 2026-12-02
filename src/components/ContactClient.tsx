@@ -22,27 +22,21 @@ import { cn } from "@/lib/utils";
 const CHANNELS = [
   {
     title: "WhatsApp",
-    value: "+92 300 0000000",
+    value: "+92 3467292114",
     note: "Fastest way to reach us",
     icon: MessageSquare,
   },
   {
     title: "Phone",
-    value: "+92 300 0000000",
+    value: "+92 3467292114",
     note: "Mon–Sat, 10am to 8pm",
     icon: Phone,
   },
   {
     title: "Email",
-    value: "hello@sparkroot.pk",
+    value: "sparkrootofficial@gmail.com",
     note: "We reply within a day",
     icon: Mail,
-  },
-  {
-    title: "Visit",
-    value: "Lahore, Pakistan",
-    note: "Nationwide COD dispatch",
-    icon: MapPin,
   },
 ];
 
