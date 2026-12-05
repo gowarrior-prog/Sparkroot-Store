@@ -150,6 +150,7 @@ export const settingsSchema = z.object({
   supportPhone: cleanText(7, 30, "Support phone is required"),
   address: cleanText(4, 200, "Store address is required"),
   codEnabled: z.boolean(),
+  siteBlank: z.boolean().optional(),
 });
 
 export const profileSchema = z.object({

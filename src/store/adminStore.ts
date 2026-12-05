@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   supportPhone: "+92 300 0000000",
   address: "Lahore, Pakistan",
   codEnabled: true,
+  siteBlank: false,
 };
 
 interface AdminState {

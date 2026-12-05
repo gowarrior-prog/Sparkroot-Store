@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
+  EyeOff,
   FolderTree,
+  Globe,
   ImagePlus,
   LayoutDashboard,
   Lock,
@@ -134,6 +136,7 @@ export function AdminClient() {
     settings,
     fetchProducts,
     fetchCategories,
+    fetchStorefrontMeta,
     fetchAdminInbox,
     createProduct,
     editProduct,
@@ -152,13 +155,15 @@ export function AdminClient() {
     setMounted(true);
     void fetchProducts();
     void fetchCategories();
+    void fetchStorefrontMeta();
     void fetchAdminInbox();
-  }, [fetchAdminInbox, fetchCategories, fetchProducts]);
+  }, [fetchAdminInbox, fetchCategories, fetchProducts, fetchStorefrontMeta]);
 
   const [confirmAction, setConfirmAction] = useState<
     | { type: "signout" }
     | { type: "delete-product"; id: string; name: string }
     | { type: "delete-category"; id: string; name: string }
+    | { type: "toggle-site-blank"; nextBlank: boolean }
     | null
   >(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -179,6 +184,27 @@ export function AdminClient() {
       } else if (confirmAction.type === "delete-category") {
         await removeCategory(confirmAction.id);
         showToast(`Deleted ${confirmAction.name}`);
+        setConfirmAction(null);
+      } else if (confirmAction.type === "toggle-site-blank") {
+        const res = await fetch("/api/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ siteBlank: confirmAction.nextBlank }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          settings?: { siteBlank?: boolean };
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(json.error || "Failed to update site visibility");
+        }
+        const nextVal = Boolean(json.settings?.siteBlank ?? confirmAction.nextBlank);
+        updateSettings({ siteBlank: nextVal });
+        showToast(
+          nextVal
+            ? "Website is now blank (404 active for public)"
+            : "Website is now live again"
+        );
         setConfirmAction(null);
       }
     } catch (err) {
@@ -794,6 +820,66 @@ export function AdminClient() {
             </div>
 
             <ActiveUsersCard />
+
+            {/* Website Blank / 404 Mode Control */}
+            <div className="p-6 rounded-[24px] bg-card border border-line flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div
+                  className={cn(
+                    "h-11 w-11 rounded-2xl grid place-items-center shrink-0",
+                    settings.siteBlank
+                      ? "bg-danger/10 text-danger"
+                      : "bg-tile text-fg"
+                  )}
+                >
+                  {settings.siteBlank ? (
+                    <EyeOff className="h-5 w-5" />
+                  ) : (
+                    <Globe className="h-5 w-5" />
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-heading text-base font-bold text-fg">
+                      Website Visibility
+                    </h2>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                        settings.siteBlank
+                          ? "bg-danger/10 text-danger"
+                          : "bg-tile text-fg"
+                      )}
+                    >
+                      {settings.siteBlank ? "Blank (404 Active)" : "Live"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted mt-0.5">
+                    {settings.siteBlank
+                      ? "All public pages and APIs are returning 404. Only /admin and /login remain accessible."
+                      : "Storefront is live for all visitors. Enable Blank mode to show 404 across the entire public site."}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmAction({
+                    type: "toggle-site-blank",
+                    nextBlank: !Boolean(settings.siteBlank),
+                  })
+                }
+                className={cn(
+                  "h-11 px-5 rounded-full text-sm font-semibold transition-all cursor-pointer active:scale-[0.98]",
+                  settings.siteBlank
+                    ? "bg-accent text-accent-fg hover:opacity-90"
+                    : "border-[1.5px] border-danger text-danger hover:bg-danger/10"
+                )}
+              >
+                {settings.siteBlank ? "Restore Live Site" : "Make Site Blank (404)"}
+              </button>
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-7 p-6 rounded-[24px] bg-card border border-line space-y-4">
@@ -1971,18 +2057,37 @@ export function AdminClient() {
               ? `Delete "${confirmAction.name}"?`
               : confirmAction?.type === "delete-category"
                 ? `Delete "${confirmAction.name}"?`
-                : ""
+                : confirmAction?.type === "toggle-site-blank"
+                  ? confirmAction.nextBlank
+                    ? "Make entire website blank (404)?"
+                    : "Restore website live?"
+                  : ""
         }
         description={
           confirmAction?.type === "signout"
             ? "Are you sure you want to sign out of the admin panel?"
-            : "This action cannot be undone and will permanently remove it from your store."
+            : confirmAction?.type === "toggle-site-blank"
+              ? confirmAction.nextBlank
+                ? "Every public page and API will immediately return 404 until you restore it from the Admin panel."
+                : "Your storefront and public APIs will immediately become accessible to all visitors again."
+              : "This action cannot be undone and will permanently remove it from your store."
         }
         confirmLabel={
-          confirmAction?.type === "signout" ? "Sign out" : "Delete"
+          confirmAction?.type === "signout"
+            ? "Sign out"
+            : confirmAction?.type === "toggle-site-blank"
+              ? confirmAction.nextBlank
+                ? "Make Blank (404)"
+                : "Restore Live"
+              : "Delete"
         }
-        icon={confirmAction?.type === "signout" ? "logout" : "trash"}
-        variant="danger"
+        icon={confirmAction?.type === "signout" ? "logout" : "alert"}
+        variant={
+          confirmAction?.type === "toggle-site-blank" &&
+          !confirmAction.nextBlank
+            ? "neutral"
+            : "danger"
+        }
         loading={confirmBusy}
         onConfirm={handleConfirmAction}
         onCancel={() => !confirmBusy && setConfirmAction(null)}

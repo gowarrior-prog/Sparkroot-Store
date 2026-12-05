@@ -127,4 +127,5 @@ export interface StoreSettings {
   supportPhone: string;
   address: string;
   codEnabled: boolean;
+  siteBlank?: boolean;
 }

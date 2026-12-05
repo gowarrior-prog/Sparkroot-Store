@@ -157,4 +157,5 @@ model StoreSettings {
   supportPhone          String
   address               String
   codEnabled            Boolean @default(true)
+  siteBlank             Boolean @default(false)
 }
