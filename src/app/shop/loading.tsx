@@ -15,7 +15,7 @@ export default function ShopLoading() {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-7">
           {Array.from({ length: 8 }).map((_, idx) => (
             <div key={idx} className="space-y-3">
-              <div className="aspect-square w-full rounded-[24px] bg-tile" />
+              <div className="aspect-[4/5] w-full rounded-[22px] bg-tile" />
               <div className="h-4 w-3/4 rounded-full bg-tile" />
               <div className="h-3 w-1/3 rounded-full bg-tile" />
             </div>

@@ -83,14 +83,14 @@ export function ProductCard({
 
   return (
     <article className={cn("group flex flex-col", className)}>
-      {/* Product Image / Art - balanced square ratio */}
+      {/* Product Image / Art - sleek 4:5 portrait ratio */}
       <div
         className={cn(
-          "relative flex aspect-square w-full items-center justify-center rounded-[22px] overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5 border border-line/40",
+          "relative flex aspect-[4/5] w-full items-center justify-center rounded-[22px] overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5 border border-line/40",
           !hasImage && "p-6"
         )}
         style={{
-          backgroundColor: resolvedTileBg,
+          backgroundColor: hasImage ? "var(--card)" : resolvedTileBg,
         }}
       >
         {product.tag && (
@@ -120,7 +120,10 @@ export function ProductCard({
         <Link
           href={`/product/${product.id}`}
           aria-label={`View ${product.name}`}
-          className="relative flex items-center justify-center w-full h-full p-4"
+          className={cn(
+            "relative flex items-center justify-center w-full h-full",
+            !hasImage && "p-4"
+          )}
         >
           {safeImg ? (
             <Image
