@@ -1,9 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 import { getPublicEnv, getServerEnv } from "@/lib/env";
 
 export const SPARK_BUCKET = "Spark-prod";
 
 let browserClient: SupabaseClient | null = null;
+let oauthBrowserClient: SupabaseClient | null = null;
 
 export function createSupabaseBrowserClient(): SupabaseClient | null {
   if (typeof window === "undefined") return null;
@@ -26,6 +28,23 @@ export function createSupabaseBrowserClient(): SupabaseClient | null {
     }
   );
   return browserClient;
+}
+
+export function createSupabaseOAuthClient(): SupabaseClient | null {
+  if (typeof window === "undefined") return null;
+  if (oauthBrowserClient) return oauthBrowserClient;
+
+  const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY } =
+    getPublicEnv();
+  if (!NEXT_PUBLIC_SUPABASE_URL || !NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return null;
+  }
+
+  oauthBrowserClient = createBrowserClient(
+    NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+  return oauthBrowserClient;
 }
 
 export function createSupabaseAdminClient() {

@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isAuthApi = pathname.startsWith("/api/auth");
+  const isOAuthCallback = pathname === "/auth/callback";
   const isSettingsApi = pathname === "/api/settings";
   const isApi = pathname.startsWith("/api/");
   const isLoginPage = pathname === "/login";
@@ -43,7 +44,7 @@ export async function proxy(request: NextRequest) {
   const hasSession = Boolean(sessionUser);
   const isAuthLocked = request.cookies.get(AUTH_LOCK_COOKIE)?.value === "1";
 
-  if (isAuthApi || isSettingsApi) {
+  if (isAuthApi || isSettingsApi || isOAuthCallback) {
     return NextResponse.next();
   }
 

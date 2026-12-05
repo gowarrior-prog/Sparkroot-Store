@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from "@/store/authStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useToastStore } from "@/store/toastStore";
+import { createSupabaseOAuthClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { User } from "@/types/store";
 
@@ -23,6 +24,7 @@ export function LoginClient() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [showLoginPass, setShowLoginPass] = useState(false);
   const [showSignupPass, setShowSignupPass] = useState(false);
   const [showSignupConfirm, setShowSignupConfirm] = useState(false);
@@ -35,6 +37,12 @@ export function LoginClient() {
 
   useEffect(() => {
     setMounted(true);
+    if (typeof window !== "undefined") {
+      const errParam = new URLSearchParams(window.location.search).get("error");
+      if (errParam) {
+        setAuthError(errParam);
+      }
+    }
   }, []);
 
   const loginForm = useZodForm<LoginInput>({
@@ -60,6 +68,31 @@ export function LoginClient() {
       // Ignore network errors
     }
     router.push("/shop");
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    const supabase = createSupabaseOAuthClient();
+    if (!supabase) {
+      setAuthError("Google sign-in is not configured.");
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+      if (error) {
+        setAuthError(error.message || "Unable to start Google sign-in");
+        setGoogleLoading(false);
+      }
+    } catch {
+      setAuthError("Unable to reach Google authentication");
+      setGoogleLoading(false);
+    }
   };
 
   const handleLoginSubmit = loginForm.handleSubmit(async (data) => {
@@ -211,6 +244,43 @@ export function LoginClient() {
                 {authError}
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={googleLoading || submitting}
+              className="flex items-center justify-center gap-3 h-[52px] rounded-full border-[1.5px] border-line bg-card text-[15px] font-semibold text-fg hover:bg-tile active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60"
+            >
+              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.08.72-2.46 1.15-4.22 1.15-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.21 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.03 14.01c-.25-.72-.39-1.49-.39-2.29s.14-1.57.39-2.29V6.29H1.02A11.98 11.98 0 0 0 0 11.72c0 1.93.46 3.76 1.02 5.43l4.01-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.8 1.02 6.86l4.01 3.14c.98-2.94 3.73-5.25 6.97-5.25Z"
+                />
+              </svg>
+              <span>
+                {googleLoading ? "Connecting to Google..." : "Continue with Google"}
+              </span>
+            </button>
+
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-line" />
+              <span className="text-xs font-medium uppercase tracking-wider text-muted">
+                or
+              </span>
+              <span className="h-px flex-1 bg-line" />
+            </div>
 
             {isIn ? (
               <form
