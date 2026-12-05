@@ -33,6 +33,9 @@ export const metadata: Metadata = {
     shortcut: "/spark-icon.png",
     apple: "/spark-icon.png",
   },
+  verification: {
+    google: "PASTE_GOOGLE_VERIFICATION_CODE_HERE",
+  },
 };
 
 export default function RootLayout({
@@ -49,12 +52,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-bg text-fg font-sans">
-          <StoreHydrator />
-          <Suspense fallback={null}>
-            <VisitorTracker />
-          </Suspense>
-          {children}
-          <ToastContainer />
+        <StoreHydrator />
+        <Suspense fallback={null}>
+          <VisitorTracker />
+        </Suspense>
+        {children}
+        <ToastContainer />
       </body>
     </html>
   );
