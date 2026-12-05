@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     apple: "/spark-icon.png",
   },
   verification: {
-    google: "PASTE_GOOGLE_VERIFICATION_CODE_HERE",
+    google: "CAJsJOcw7NdMJ2x6ZboOvWC9BqidfR_IRmMDLampmzQ",
   },
 };
 
