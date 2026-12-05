@@ -1,20 +1,14 @@
-import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerEnv } from "@/lib/env";
 import { loginSchema } from "@/lib/schemas";
 import { createSupabaseAdminClient } from "@/lib/supabase";
+import { hashPassword, safeSecretEqual, verifyPassword } from "@/lib/password";
 import {
   AUTH_LOCK_COOKIE,
   SESSION_COOKIE,
   signSessionUser,
 } from "@/lib/authSession";
-
-function safeSecretEqual(a: string, b: string): boolean {
-  const hashA = crypto.createHash("sha256").update(a, "utf8").digest();
-  const hashB = crypto.createHash("sha256").update(b, "utf8").digest();
-  return crypto.timingSafeEqual(hashA, hashB);
-}
 
 export async function POST(req: Request) {
   try {
@@ -31,43 +25,75 @@ export async function POST(req: Request) {
     const password = parsed.data.password;
 
     const env = getServerEnv();
-    const adminEmail = (
-      env.ADMIN_EMAIL || "sparkrootofficial@gmail.com"
-    )
-      .trim()
-      .toLowerCase();
-    const adminUsername = (env.ADMIN_USERNAME || "Adminsparks")
-      .trim()
-      .toLowerCase();
-    const adminDisplayName = (env.ADMIN_USERNAME || "Adminsparks").trim();
-    const adminPassword = env.ADMIN_PASSWORD || "spaRks.#pure>maiL/naMe";
-    const adminPhone = (env.ADMIN_PHONE || "03467921114").trim();
+    const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
+    const adminUsername = env.ADMIN_USERNAME?.trim().toLowerCase();
+    const adminDisplayName = env.ADMIN_USERNAME?.trim() || "Admin";
+    const adminPassword = env.ADMIN_PASSWORD;
+    const adminPhone = env.ADMIN_PHONE?.trim() || "03000000000";
+
+    // Check if identifier matches an existing ADMIN row in DB or configured env admin
+    const existingAdminByEmail = await prisma.user.findFirst({
+      where: {
+        role: "ADMIN",
+        OR: [
+          { email: identifier },
+          ...(adminEmail ? [{ email: adminEmail }] : []),
+        ],
+      },
+    });
 
     const matchesAdminIdentifier =
-      identifier === adminEmail || identifier === adminUsername;
+      Boolean(adminEmail && identifier === adminEmail) ||
+      Boolean(adminUsername && identifier === adminUsername) ||
+      Boolean(
+        existingAdminByEmail &&
+          (existingAdminByEmail.email.toLowerCase() === identifier ||
+            existingAdminByEmail.name.trim().toLowerCase() === identifier)
+      );
 
     if (matchesAdminIdentifier) {
-      if (!safeSecretEqual(password, adminPassword)) {
+      const targetEmail = existingAdminByEmail?.email || adminEmail;
+      if (!targetEmail) {
+        return NextResponse.json(
+          { error: "Admin account is not configured" },
+          { status: 401 }
+        );
+      }
+
+      const isValid = existingAdminByEmail?.passwordHash
+        ? verifyPassword(password, existingAdminByEmail.passwordHash)
+        : Boolean(adminPassword && safeSecretEqual(password, adminPassword));
+
+      if (!isValid) {
         return NextResponse.json(
           { error: "Invalid admin credentials" },
           { status: 401 }
         );
       }
 
-      const dbAdmin = await prisma.user.upsert({
-        where: { email: adminEmail },
-        update: {
-          name: adminDisplayName,
-          phone: adminPhone,
-          role: "ADMIN",
-        },
-        create: {
-          name: adminDisplayName,
-          email: adminEmail,
-          phone: adminPhone,
-          role: "ADMIN",
-        },
-      });
+      const dbAdmin = existingAdminByEmail
+        ? existingAdminByEmail.passwordHash
+          ? existingAdminByEmail
+          : await prisma.user.update({
+              where: { id: existingAdminByEmail.id },
+              data: { passwordHash: hashPassword(password) },
+            })
+        : await prisma.user.upsert({
+            where: { email: targetEmail },
+            update: {
+              name: adminDisplayName,
+              phone: adminPhone,
+              role: "ADMIN",
+              passwordHash: hashPassword(password),
+            },
+            create: {
+              name: adminDisplayName,
+              email: targetEmail,
+              phone: adminPhone,
+              role: "ADMIN",
+              passwordHash: hashPassword(password),
+            },
+          });
 
       const sessionUser = {
         id: dbAdmin.id,
@@ -108,7 +134,10 @@ export async function POST(req: Request) {
     if (!dbUser) {
       if (!supabase) {
         return NextResponse.json(
-          { error: "No account found with this email. Please create an account." },
+          {
+            error:
+              "No account found with this email. Please create an account.",
+          },
           { status: 401 }
         );
       }
@@ -121,7 +150,6 @@ export async function POST(req: Request) {
         },
       });
     } else if (dbUser.role === "ADMIN") {
-      // Only the configured env admin account may hold ADMIN role
       dbUser = await prisma.user.update({
         where: { id: dbUser.id },
         data: { role: "CUSTOMER" },

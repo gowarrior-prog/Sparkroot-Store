@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export type LogoSize = "sm" | "lg" | "xl";
@@ -15,9 +16,9 @@ interface LogoProps {
 }
 
 const MARK_SIZES: Record<LogoSize, number> = {
-  sm: 46,
+  sm: 44,
   lg: 152,
-  xl: 96,
+  xl: 84,
 };
 
 export function Logo({
@@ -29,17 +30,6 @@ export function Logo({
   className,
 }: LogoProps) {
   const dim = MARK_SIZES[size];
-  const maskStyle: React.CSSProperties = {
-    maskImage: "url(/assets/logo-mark.png)",
-    WebkitMaskImage: "url(/assets/logo-mark.png)",
-    maskSize: "contain",
-    WebkitMaskSize: "contain",
-    maskRepeat: "no-repeat",
-    WebkitMaskRepeat: "no-repeat",
-    maskPosition: "center",
-    WebkitMaskPosition: "center",
-    backgroundColor: "currentColor",
-  };
 
   return (
     <span
@@ -49,55 +39,44 @@ export function Logo({
         className
       )}
     >
-      {/* Circle + Border around the mark */}
       <span
-        className="relative inline-flex items-center justify-center rounded-full border border-neutral-300 shrink-0 overflow-hidden"
+        className={cn(
+          "relative inline-flex items-center justify-center rounded-full border border-neutral-300 shrink-0 overflow-hidden bg-white",
+          animate && "animate-float-subtle"
+        )}
         style={{ width: dim, height: dim }}
-        aria-hidden="true"
       >
-        <span className="relative w-[70%] h-[70%]">
-          <span
-            className={cn(
-              "absolute inset-0",
-              animate && "animate-mark-top"
-            )}
-            style={{
-              ...maskStyle,
-              clipPath: "polygon(0 0, 100% 0, 100% 50.4%, 0 50.4%)",
-            }}
-          />
-          <span
-            className={cn(
-              "absolute inset-0",
-              animate && "animate-mark-bottom"
-            )}
-            style={{
-              ...maskStyle,
-              clipPath: "polygon(0 49.6%, 100% 49.6%, 100% 100%, 0 100%)",
-            }}
-          />
-        </span>
+        <Image
+          src="/spark.jpeg"
+          alt="SparkRoot Logo"
+          fill
+          priority
+          sizes={`${dim}px`}
+          className="object-cover"
+        />
       </span>
 
       {showWordmark && (
-        <span
-          className={cn(
-            "flex flex-col leading-none",
-            animate && "animate-wordmark-up"
-          )}
-        >
+        <span className="flex flex-col leading-none">
           <span
             className={cn(
-              "font-wordmark font-bold tracking-tight text-fg",
-              size === "sm" && "text-[17px]",
-              size === "lg" && "text-[32px] sm:text-[38px]",
-              size === "xl" && "text-2xl"
+              "font-heading font-bold tracking-[-0.03em] text-fg",
+              size === "lg"
+                ? "text-3xl sm:text-4xl"
+                : size === "xl"
+                  ? "text-2xl"
+                  : "text-base sm:text-lg"
             )}
           >
             SparkRoot
           </span>
           {subtitle && (
-            <span className="mt-0.5 text-[9px] font-medium tracking-[0.16em] uppercase text-muted">
+            <span
+              className={cn(
+                "font-sans uppercase tracking-[0.2em] text-muted",
+                size === "lg" ? "mt-1.5 text-[11px]" : "mt-0.5 text-[9px]"
+              )}
+            >
               {subtitle}
             </span>
           )}

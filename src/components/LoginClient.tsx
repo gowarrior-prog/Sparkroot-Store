@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Heart, Moon, Sun } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Heart, Moon, Sun } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { useZodForm } from "@/hooks/useZodForm";
 import {
@@ -23,6 +23,9 @@ export function LoginClient() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showLoginPass, setShowLoginPass] = useState(false);
+  const [showSignupPass, setShowSignupPass] = useState(false);
+  const [showSignupConfirm, setShowSignupConfirm] = useState(false);
 
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -240,16 +243,33 @@ export function LoginClient() {
                   <label htmlFor="login-pass" className="text-sm font-semibold">
                     Password
                   </label>
-                  <input
-                    id="login-pass"
-                    name="password"
-                    type="password"
-                    value={loginForm.values.password}
-                    onChange={loginForm.onChange}
-                    onBlur={loginForm.onBlur}
-                    placeholder="At least 6 characters"
-                    className={inputClass(Boolean(loginForm.errors.password))}
-                  />
+                  <div className="relative">
+                    <input
+                      id="login-pass"
+                      name="password"
+                      type={showLoginPass ? "text" : "password"}
+                      value={loginForm.values.password}
+                      onChange={loginForm.onChange}
+                      onBlur={loginForm.onBlur}
+                      placeholder="At least 6 characters"
+                      className={cn(
+                        inputClass(Boolean(loginForm.errors.password)),
+                        "pr-12"
+                      )}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPass((v) => !v)}
+                      aria-label={showLoginPass ? "Hide password" : "Show password"}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg transition-colors cursor-pointer"
+                    >
+                      {showLoginPass ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                   {loginForm.errors.password && (
                     <span className="text-xs text-danger">
                       {loginForm.errors.password}
@@ -351,16 +371,33 @@ export function LoginClient() {
                     >
                       Password
                     </label>
-                    <input
-                      id="signup-pass"
-                      name="password"
-                      type="password"
-                      value={signupForm.values.password}
-                      onChange={signupForm.onChange}
-                      onBlur={signupForm.onBlur}
-                      placeholder="Min 6 characters"
-                      className={inputClass(Boolean(signupForm.errors.password))}
-                    />
+                    <div className="relative">
+                      <input
+                        id="signup-pass"
+                        name="password"
+                        type={showSignupPass ? "text" : "password"}
+                        value={signupForm.values.password}
+                        onChange={signupForm.onChange}
+                        onBlur={signupForm.onBlur}
+                        placeholder="Min 6 characters"
+                        className={cn(
+                          inputClass(Boolean(signupForm.errors.password)),
+                          "pr-12"
+                        )}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowSignupPass((v) => !v)}
+                        aria-label={showSignupPass ? "Hide password" : "Show password"}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg transition-colors cursor-pointer"
+                      >
+                        {showSignupPass ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                     {signupForm.errors.password && (
                       <span className="text-xs text-danger">
                         {signupForm.errors.password}
@@ -375,18 +412,37 @@ export function LoginClient() {
                     >
                       Confirm password
                     </label>
-                    <input
-                      id="signup-confirm"
-                      name="confirmPassword"
-                      type="password"
-                      value={signupForm.values.confirmPassword}
-                      onChange={signupForm.onChange}
-                      onBlur={signupForm.onBlur}
-                      placeholder="Repeat password"
-                      className={inputClass(
-                        Boolean(signupForm.errors.confirmPassword)
-                      )}
-                    />
+                    <div className="relative">
+                      <input
+                        id="signup-confirm"
+                        name="confirmPassword"
+                        type={showSignupConfirm ? "text" : "password"}
+                        value={signupForm.values.confirmPassword}
+                        onChange={signupForm.onChange}
+                        onBlur={signupForm.onBlur}
+                        placeholder="Repeat password"
+                        className={cn(
+                          inputClass(
+                            Boolean(signupForm.errors.confirmPassword)
+                          ),
+                          "pr-12"
+                        )}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowSignupConfirm((v) => !v)}
+                        aria-label={
+                          showSignupConfirm ? "Hide password" : "Show password"
+                        }
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg transition-colors cursor-pointer"
+                      >
+                        {showSignupConfirm ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                     {signupForm.errors.confirmPassword && (
                       <span className="text-xs text-danger">
                         {signupForm.errors.confirmPassword}

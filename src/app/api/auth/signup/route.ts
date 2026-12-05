@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerEnv } from "@/lib/env";
+import { hashPassword } from "@/lib/password";
 import { signupSchema } from "@/lib/schemas";
 import { createSupabaseAdminClient } from "@/lib/supabase";
 import {
@@ -26,15 +27,12 @@ export async function POST(req: Request) {
     const password = parsed.data.password;
 
     const env = getServerEnv();
-    const adminEmail = (
-      env.ADMIN_EMAIL || "sparkrootofficial@gmail.com"
-    )
-      .trim()
-      .toLowerCase();
-    const adminUsername = (env.ADMIN_USERNAME || "Adminsparks")
-      .trim()
-      .toLowerCase();
-    if (email === adminEmail || name.toLowerCase() === adminUsername) {
+    const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
+    const adminUsername = env.ADMIN_USERNAME?.trim().toLowerCase();
+    if (
+      (adminEmail && email === adminEmail) ||
+      (adminUsername && name.toLowerCase() === adminUsername)
+    ) {
       return NextResponse.json(
         { error: "This email or username is reserved." },
         { status: 403 }
@@ -89,17 +87,20 @@ export async function POST(req: Request) {
       }
     }
 
+    const passwordHash = hashPassword(password);
     const dbUser = await prisma.user.upsert({
       where: { email },
       update: {
         name,
         phone,
+        passwordHash,
         role: "CUSTOMER",
       },
       create: {
         name,
         email,
         phone,
+        passwordHash,
         role: "CUSTOMER",
       },
     });

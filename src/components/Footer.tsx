@@ -12,8 +12,7 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-4">
-            <Logo size="xl" showWordmark={false} />
-            <p className="font text-2xl">Sparkroot</p>
+            <Logo size="xl" subtitle="EVERYTHING STORE" />
           </div>
 
           {/* Links Columns */}
@@ -107,7 +106,7 @@ export function Footer() {
                 Visit us
               </h3>
               <ul className="space-y-2.5 text-fg">
-                <li>+92 3467292114</li>
+                <li>+92 3467921114</li>
                 <li className="text-muted">spakrootofficial@gmail.com</li>
                 <li className="pt-1">
                   <a

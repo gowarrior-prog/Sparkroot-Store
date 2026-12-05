@@ -162,6 +162,26 @@ export const profileSchema = z.object({
   email: z.string().trim().email("Enter a valid email address").max(160),
 });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, "Current password is required")
+      .max(128),
+    newPassword: z
+      .string()
+      .min(6, "New password must be at least 6 characters")
+      .max(128),
+    confirmPassword: z
+      .string()
+      .min(6, "Confirm your new password")
+      .max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New passwords do not match",
+    path: ["confirmPassword"],
+  });
+
 export type NewsletterInput = z.infer<typeof newsletterSchema>;
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -173,3 +193,4 @@ export type CategoryInput = z.infer<typeof categorySchema>;
 export type CouponInput = z.infer<typeof couponSchema>;
 export type SettingsInput = z.infer<typeof settingsSchema>;
 export type ProfileInput = z.infer<typeof profileSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

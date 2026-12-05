@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
+  Eye,
   EyeOff,
   FolderTree,
   Globe,
@@ -18,7 +19,6 @@ import {
   Package,
   Plus,
   RotateCcw,
-  Settings,
   ShoppingBag,
   Store,
   Sun,
@@ -37,13 +37,13 @@ import { sanitizeClientText } from "@/lib/security/dompurify";
 import { useZodForm } from "@/hooks/useZodForm";
 import {
   categorySchema,
+  changePasswordSchema,
   couponSchema,
   productSchema,
-  settingsSchema,
   type CategoryInput,
+  type ChangePasswordInput,
   type CouponInput,
   type ProductInput,
-  type SettingsInput,
 } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
 import { useAuthStore } from "@/store/authStore";
@@ -63,7 +63,7 @@ type AdminTab =
   | "coupons"
   | "messages"
   | "analytics"
-  | "settings";
+  | "password";
 
 const ORDER_FLOW: Order["status"][] = [
   "Pending",
@@ -252,9 +252,18 @@ export function AdminClient() {
     },
   });
 
-  const setForm = useZodForm<SettingsInput>({
-    schema: settingsSchema as never,
-    initialValues: settings,
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+
+  const passwordForm = useZodForm<ChangePasswordInput>({
+    schema: changePasswordSchema,
+    initialValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
 
   const openAddProduct = () => {
@@ -464,23 +473,26 @@ export function AdminClient() {
     }
   });
 
-  const handleSaveSettings = setForm.handleSubmit(async (data) => {
-    const payload = {
-      ...data,
-      freeDeliveryThreshold: Number(data.freeDeliveryThreshold),
-      deliveryFee: Number(data.deliveryFee),
-    };
-    updateSettings(payload);
+  const handleChangePassword = passwordForm.handleSubmit(async (data) => {
+    setPwSaving(true);
     try {
-      await fetch("/api/settings", {
-        method: "PATCH",
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(data),
       });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        showToast(json.error || "Failed to change password", "danger");
+        return;
+      }
+      passwordForm.reset();
+      showToast("Admin password updated successfully");
     } catch {
-      // Local state still updated
+      showToast("Unable to update password right now", "danger");
+    } finally {
+      setPwSaving(false);
     }
-    showToast("Store settings saved");
   });
 
   const orderStats = useMemo(() => calculateOrderStats(orders), [orders]);
@@ -518,7 +530,7 @@ export function AdminClient() {
       count: unreadMessagesCount || undefined,
     },
     { key: "analytics", label: "Analytics", icon: BarChart3 },
-    { key: "settings", label: "Settings", icon: Settings },
+    { key: "password", label: "Change password", icon: Lock },
   ];
 
   const filteredProducts = useMemo(() => {
@@ -559,30 +571,12 @@ export function AdminClient() {
             Admin access required
           </h1>
           <p className="text-sm text-muted leading-relaxed">
-            Sign in with an admin account (any email containing{" "}
-            <code className="px-1.5 py-0.5 rounded bg-tile text-fg">admin</code>)
-            or enter demo admin mode below.
+            Sign in with your authorized admin account to access the dashboard.
           </p>
           <div className="flex flex-col gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                login({
-                  id: "admin-demo",
-                  name: "SparkRoot Admin",
-                  email: "admin@sparkroot.pk",
-                  phone: "03000000000",
-                  role: "admin",
-                });
-                showToast("Signed in as Demo Admin");
-              }}
-              className="h-12 rounded-full bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
-            >
-              Continue as Demo Admin
-            </button>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center h-12 rounded-full border border-line text-sm font-semibold text-fg hover:bg-tile transition-colors"
+              className="inline-flex items-center justify-center h-12 rounded-full bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 transition-opacity"
             >
               Go to Sign in
             </Link>
@@ -1950,99 +1944,146 @@ export function AdminClient() {
           </div>
         )}
 
-        {/* 10. SETTINGS */}
-        {tab === "settings" && (
+        {/* 10. CHANGE PASSWORD */}
+        {tab === "password" && (
           <form
-            onSubmit={handleSaveSettings}
+            onSubmit={handleChangePassword}
             noValidate
-            className="p-6 rounded-[24px] bg-card border border-line space-y-5 max-w-2xl animate-fade-up"
+            className="p-6 rounded-[24px] bg-card border border-line space-y-5 max-w-lg animate-fade-up"
           >
-            <h2 className="font-heading text-lg font-bold">
-              Store &amp; delivery settings
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold">Store name</label>
-                <input
-                  name="storeName"
-                  value={setForm.values.storeName}
-                  onChange={setForm.onChange}
-                  className={inputClass(Boolean(setForm.errors.storeName))}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold">Tagline</label>
-                <input
-                  name="tagline"
-                  value={setForm.values.tagline}
-                  onChange={setForm.onChange}
-                  className={inputClass(Boolean(setForm.errors.tagline))}
-                />
-              </div>
+            <div>
+              <h2 className="font-heading text-lg font-bold">
+                Change admin password
+              </h2>
+              <p className="text-xs text-muted mt-1">
+                Update your admin password securely. Your new password is hashed
+                and stored in the database.
+              </p>
+            </div>
+
+            <div className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-[13px] font-semibold">
-                  Free delivery over (Rs.)
+                  Current password
                 </label>
-                <input
-                  name="freeDeliveryThreshold"
-                  type="number"
-                  value={setForm.values.freeDeliveryThreshold}
-                  onChange={setForm.onChange}
-                  className={inputClass(
-                    Boolean(setForm.errors.freeDeliveryThreshold)
-                  )}
-                />
+                <div className="relative">
+                  <input
+                    name="currentPassword"
+                    type={showCurrentPw ? "text" : "password"}
+                    value={passwordForm.values.currentPassword}
+                    onChange={passwordForm.onChange}
+                    onBlur={passwordForm.onBlur}
+                    placeholder="Enter current password"
+                    className={cn(
+                      inputClass(Boolean(passwordForm.errors.currentPassword)),
+                      "pr-12"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPw((v) => !v)}
+                    aria-label={
+                      showCurrentPw ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg transition-colors cursor-pointer"
+                  >
+                    {showCurrentPw ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {passwordForm.errors.currentPassword && (
+                  <p className="text-xs text-danger">
+                    {passwordForm.errors.currentPassword}
+                  </p>
+                )}
               </div>
+
               <div className="space-y-1.5">
                 <label className="text-[13px] font-semibold">
-                  Delivery fee (Rs.)
+                  New password
                 </label>
-                <input
-                  name="deliveryFee"
-                  type="number"
-                  value={setForm.values.deliveryFee}
-                  onChange={setForm.onChange}
-                  className={inputClass(Boolean(setForm.errors.deliveryFee))}
-                />
+                <div className="relative">
+                  <input
+                    name="newPassword"
+                    type={showNewPw ? "text" : "password"}
+                    value={passwordForm.values.newPassword}
+                    onChange={passwordForm.onChange}
+                    onBlur={passwordForm.onBlur}
+                    placeholder="At least 6 characters"
+                    className={cn(
+                      inputClass(Boolean(passwordForm.errors.newPassword)),
+                      "pr-12"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPw((v) => !v)}
+                    aria-label={showNewPw ? "Hide password" : "Show password"}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg transition-colors cursor-pointer"
+                  >
+                    {showNewPw ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {passwordForm.errors.newPassword && (
+                  <p className="text-xs text-danger">
+                    {passwordForm.errors.newPassword}
+                  </p>
+                )}
               </div>
+
               <div className="space-y-1.5">
                 <label className="text-[13px] font-semibold">
-                  Support email
+                  Confirm new password
                 </label>
-                <input
-                  name="supportEmail"
-                  type="email"
-                  value={setForm.values.supportEmail}
-                  onChange={setForm.onChange}
-                  className={inputClass(Boolean(setForm.errors.supportEmail))}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold">
-                  Support phone
-                </label>
-                <input
-                  name="supportPhone"
-                  value={setForm.values.supportPhone}
-                  onChange={setForm.onChange}
-                  className={inputClass(Boolean(setForm.errors.supportPhone))}
-                />
+                <div className="relative">
+                  <input
+                    name="confirmPassword"
+                    type={showConfirmPw ? "text" : "password"}
+                    value={passwordForm.values.confirmPassword}
+                    onChange={passwordForm.onChange}
+                    onBlur={passwordForm.onBlur}
+                    placeholder="Repeat new password"
+                    className={cn(
+                      inputClass(Boolean(passwordForm.errors.confirmPassword)),
+                      "pr-12"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPw((v) => !v)}
+                    aria-label={
+                      showConfirmPw ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg transition-colors cursor-pointer"
+                  >
+                    {showConfirmPw ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+                {passwordForm.errors.confirmPassword && (
+                  <p className="text-xs text-danger">
+                    {passwordForm.errors.confirmPassword}
+                  </p>
+                )}
               </div>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-[13px] font-semibold">Address</label>
-              <input
-                name="address"
-                value={setForm.values.address}
-                onChange={setForm.onChange}
-                className={inputClass(Boolean(setForm.errors.address))}
-              />
-            </div>
+
             <button
               type="submit"
-              className="h-12 px-7 rounded-full bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 cursor-pointer"
+              disabled={pwSaving}
+              className="h-12 px-7 rounded-full bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 cursor-pointer disabled:opacity-60"
             >
-              Save settings
+              {pwSaving ? "Updating..." : "Update password"}
             </button>
           </form>
         )}

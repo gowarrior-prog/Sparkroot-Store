@@ -58,6 +58,21 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Global Admin-controlled 404 / Blank Mode for ALL public routes (including /login)
+  const siteBlank = await getSiteBlankStatus();
+  if (siteBlank) {
+    if (isApi) {
+      return NextResponse.json({ error: "Not Found" }, { status: 404 });
+    }
+    return new NextResponse(BLANK_404_HTML, {
+      status: 404,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store, must-revalidate",
+      },
+    });
+  }
+
   // While on /login without an active session, lock navigation across the app
   if (isLoginPage) {
     const response = NextResponse.next();
@@ -81,21 +96,6 @@ export async function proxy(request: NextRequest) {
       );
     }
     return NextResponse.redirect(new URL("/login", request.url));
-  }
-
-  // Global Admin-controlled 404 / Blank Mode for all public routes & APIs
-  const siteBlank = await getSiteBlankStatus();
-  if (siteBlank) {
-    if (isApi) {
-      return NextResponse.json({ error: "Not Found" }, { status: 404 });
-    }
-    return new NextResponse(BLANK_404_HTML, {
-      status: 404,
-      headers: {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "no-store, must-revalidate",
-      },
-    });
   }
 
   return NextResponse.next();
