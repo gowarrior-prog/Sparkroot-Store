@@ -128,7 +128,11 @@ export function ProductDetailClient({
   const tileBg = isDark ? activeSwatch.darkTile : activeSwatch.lightTile;
 
   const handleAddToCart = () => {
-    addItem(product.id, qty);
+    if (product.stock <= 0) {
+      showToast(`${product.name} is out of stock`, "danger");
+      return;
+    }
+    addItem(product.id, qty, product.stock);
     showToast(`${product.name} (${qty}) added to cart`);
   };
 
@@ -355,9 +359,14 @@ export function ProductDetailClient({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setQty((q) => Math.min(20, q + 1))}
+                    onClick={() =>
+                      setQty((q) =>
+                        Math.min(Math.max(1, product.stock), q + 1)
+                      )
+                    }
+                    disabled={qty >= product.stock}
                     aria-label="Increase quantity"
-                    className="h-11 w-11 rounded-full grid place-items-center text-fg hover:bg-tile transition-colors cursor-pointer"
+                    className="h-11 w-11 rounded-full grid place-items-center text-fg hover:bg-tile transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -366,9 +375,12 @@ export function ProductDetailClient({
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 min-w-[220px] h-14 px-7 rounded-full bg-accent text-accent-fg text-base font-semibold tabular-nums transition-all duration-150 hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                  disabled={product.stock <= 0}
+                  className="flex-1 min-w-[220px] h-14 px-7 rounded-full bg-accent text-accent-fg text-base font-semibold tabular-nums transition-all duration-150 hover:opacity-90 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Add to cart · {formatPKR(product.price * qty)}
+                  {product.stock <= 0
+                    ? "Out of stock"
+                    : `Add to cart · ${formatPKR(product.price * qty)}`}
                 </button>
 
                 <button

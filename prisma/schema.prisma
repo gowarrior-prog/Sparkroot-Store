@@ -133,6 +133,8 @@ model ContactMessage {
   email     String
   subject   String
   message   String
+  replyText String?
+  repliedAt DateTime?
   status    MessageStatus @default(UNREAD)
   createdAt DateTime      @default(now())
 }

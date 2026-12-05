@@ -22,13 +22,13 @@ import { cn } from "@/lib/utils";
 const CHANNELS = [
   {
     title: "WhatsApp",
-    value: "+92 3467292114",
+    value: "+92 3467921114",
     note: "Fastest way to reach us",
     icon: MessageSquare,
   },
   {
     title: "Phone",
-    value: "+92 3467292114",
+    value: "+92 3467921114",
     note: "Mon–Sat, 10am to 8pm",
     icon: Phone,
   },

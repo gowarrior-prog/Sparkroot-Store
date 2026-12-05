@@ -37,11 +37,9 @@ export function CheckoutClient() {
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
   const items = useCartStore((s) => s.items);
-  const couponCode = useCartStore((s) => s.couponCode);
   const clearCart = useCartStore((s) => s.clearCart);
 
   const products = useAdminStore((s) => s.products);
-  const coupons = useAdminStore((s) => s.coupons);
   const settings = useAdminStore((s) => s.settings);
   const addOrder = useOrdersStore((s) => s.addOrder);
   const showToast = useToastStore((s) => s.showToast);
@@ -63,19 +61,17 @@ export function CheckoutClient() {
     },
   });
 
-  const { lines, subtotal, activeCoupon, discount, deliveryFee, total } = useMemo(
+  const { lines, subtotal, deliveryFee, total } = useMemo(
     () =>
       mounted
-        ? calculateCartTotals(items, products, couponCode, coupons, settings)
+        ? calculateCartTotals(items, products, settings)
         : {
           lines: [],
           subtotal: 0,
-          activeCoupon: null,
-          discount: 0,
           deliveryFee: 0,
           total: 0,
         },
-    [couponCode, coupons, items, mounted, products, settings]
+    [items, mounted, products, settings]
   );
 
   const onSubmit = form.handleSubmit(async (data) => {
@@ -90,7 +86,6 @@ export function CheckoutClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...data,
-          couponCode: activeCoupon?.code || undefined,
           items: lines.map((l) => ({
             productId: l.product.id,
             quantity: l.quantity,
@@ -373,12 +368,6 @@ export function CheckoutClient() {
                 title="Your order"
                 className="flex-[1_1_340px] min-w-0 animate-fade-up"
                 subtotal={subtotal}
-                discount={discount}
-                discountLabel={
-                  activeCoupon
-                    ? `Discount (${activeCoupon.discountPercent}%)`
-                    : "Discount"
-                }
                 deliveryFee={deliveryFee}
                 total={total}
                 footer={

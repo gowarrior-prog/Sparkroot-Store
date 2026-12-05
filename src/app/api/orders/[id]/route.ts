@@ -22,9 +22,29 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
 
-    const updated = await prisma.order.update({
+    const existing = await prisma.order.findUnique({
       where: { orderNumber: id },
-      data: { status: mapped },
+      include: { items: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      if (mapped === "CANCELLED" && existing.status !== "CANCELLED") {
+        await Promise.all(
+          existing.items.map((item) =>
+            tx.product.update({
+              where: { id: item.productId },
+              data: { stock: { increment: item.quantity } },
+            })
+          )
+        );
+      }
+      return tx.order.update({
+        where: { orderNumber: id },
+        data: { status: mapped },
+      });
     });
 
     return NextResponse.json({ id: updated.orderNumber, status: body.status });

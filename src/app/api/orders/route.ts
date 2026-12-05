@@ -89,13 +89,9 @@ export async function POST(req: Request) {
     const safeCity = sanitizePlainText(data.city, 60);
     const safeAddress = sanitizePlainText(data.address, 300);
     const safeNotes = data.notes ? sanitizePlainText(data.notes, 300) : null;
-    const rawCouponCode =
-      typeof body.couponCode === "string"
-        ? sanitizePlainText(body.couponCode, 40).toUpperCase()
-        : "";
     const orderNumber = `SR-${Date.now().toString(36).slice(-3).toUpperCase()}${Math.floor(100 + Math.random() * 900)}`;
 
-    const [dbProducts, coupon, settings] = await Promise.all([
+    const [dbProducts, settings] = await Promise.all([
       prisma.product.findMany({
         where: {
           id: {
@@ -104,12 +100,6 @@ export async function POST(req: Request) {
         },
         select: { id: true, name: true, price: true, stock: true },
       }),
-      rawCouponCode
-        ? prisma.coupon.findUnique({
-            where: { code: rawCouponCode },
-            select: { active: true, discountPercent: true, minOrder: true },
-          })
-        : Promise.resolve(null),
       prisma.storeSettings.findUnique({
         where: { id: "default" },
         select: { freeDeliveryThreshold: true, deliveryFee: true },
@@ -150,10 +140,7 @@ export async function POST(req: Request) {
       0
     );
 
-    const discount =
-      coupon && coupon.active && subtotal >= coupon.minOrder
-        ? Math.round((subtotal * coupon.discountPercent) / 100)
-        : 0;
+    const discount = 0;
 
     const freeThreshold = settings?.freeDeliveryThreshold ?? 3000;
     const baseDeliveryFee = settings?.deliveryFee ?? 250;

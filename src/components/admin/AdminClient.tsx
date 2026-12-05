@@ -22,7 +22,6 @@ import {
   ShoppingBag,
   Store,
   Sun,
-  Tag,
   Users,
   X,
 } from "lucide-react";
@@ -38,11 +37,9 @@ import { useZodForm } from "@/hooks/useZodForm";
 import {
   categorySchema,
   changePasswordSchema,
-  couponSchema,
   productSchema,
   type CategoryInput,
   type ChangePasswordInput,
-  type CouponInput,
   type ProductInput,
 } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
@@ -60,7 +57,6 @@ type AdminTab =
   | "orders"
   | "customers"
   | "returns"
-  | "coupons"
   | "messages"
   | "analytics"
   | "password";
@@ -96,6 +92,11 @@ export function AdminClient() {
   const [mounted, setMounted] = useState(false);
   const [tab, setTab] = useState<AdminTab>("dashboard");
   const [search, setSearch] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [returnSearch, setReturnSearch] = useState("");
+  const [messageSearch, setMessageSearch] = useState("");
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [sendingReplyId, setSendingReplyId] = useState<string | null>(null);
   const [catFilter, setCatFilter] = useState("all");
   const [orderFilter, setOrderFilter] = useState<string>("all");
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -129,7 +130,6 @@ export function AdminClient() {
   const {
     products,
     categories,
-    coupons,
     customers,
     messages,
     returns,
@@ -143,9 +143,6 @@ export function AdminClient() {
     removeProduct,
     createCategory,
     removeCategory,
-    addCoupon,
-    toggleCoupon,
-    deleteCoupon,
     markMessageReplied,
     updateReturnStatus,
     updateSettings,
@@ -239,16 +236,6 @@ export function AdminClient() {
       slug: "",
       description: "",
       tint: "#9AA3B2",
-    },
-  });
-
-  const cpnForm = useZodForm<CouponInput>({
-    schema: couponSchema as never,
-    initialValues: {
-      code: "",
-      discountPercent: 10,
-      minOrder: 2000,
-      active: true,
     },
   });
 
@@ -445,33 +432,33 @@ export function AdminClient() {
     }
   });
 
-  const handleAddCoupon = cpnForm.handleSubmit(async (data) => {
-    try {
-      const res = await fetch("/api/coupons", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as {
-          coupon: import("@/types/store").Coupon;
-        };
-        addCoupon(json.coupon);
-      } else {
-        addCoupon({
-          id: `cpn-${Date.now()}`,
-          code: data.code,
-          discountPercent: Number(data.discountPercent),
-          minOrder: Number(data.minOrder),
-          active: data.active,
-        });
-      }
-      showToast(`Created coupon ${data.code}`);
-      cpnForm.reset();
-    } catch {
-      showToast("Failed to create coupon", "danger");
+  const handleSendReply = async (messageId: string) => {
+    const replyText = (replyDrafts[messageId] ?? "").trim();
+    if (!replyText) {
+      showToast("Please write a reply first", "danger");
+      return;
     }
-  });
+    setSendingReplyId(messageId);
+    try {
+      const res = await fetch(`/api/messages/${messageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ replyText }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        showToast(json.error || "Failed to send reply", "danger");
+        return;
+      }
+      markMessageReplied(messageId, replyText);
+      setReplyDrafts((prev) => ({ ...prev, [messageId]: "" }));
+      showToast("Reply sent to customer");
+    } catch {
+      showToast("Failed to send reply", "danger");
+    } finally {
+      setSendingReplyId(null);
+    }
+  };
 
   const handleChangePassword = passwordForm.handleSubmit(async (data) => {
     setPwSaving(true);
@@ -522,7 +509,6 @@ export function AdminClient() {
       icon: RotateCcw,
       count: openReturnsCount || undefined,
     },
-    { key: "coupons", label: "Coupons", icon: Tag },
     {
       key: "messages",
       label: "Messages",
@@ -1670,242 +1656,210 @@ export function AdminClient() {
 
         {/* 5. CUSTOMERS */}
         {tab === "customers" && (
-          <div className="space-y-3 animate-fade-up">
-            {customers.map((u) => (
-              <div
-                key={u.id}
-                className="flex flex-wrap items-center gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
-              >
-                <span className="w-11 h-11 rounded-full bg-tile grid place-items-center font-bold text-fg">
-                  {u.name[0]}
-                </span>
-                <div className="flex-[2_1_180px] min-w-0">
-                  <p className="font-semibold text-base text-fg">{u.name}</p>
-                  <p className="text-sm text-muted">
-                    {u.phone} · {u.email}
-                  </p>
+          <div className="space-y-4 animate-fade-up">
+            <input
+              type="search"
+              value={customerSearch}
+              onChange={(e) => setCustomerSearch(e.target.value)}
+              placeholder="Search customers by name, email, or phone"
+              className="h-12 w-full sm:w-96 rounded-[14px] border-[1.5px] border-line bg-card px-4 text-sm text-fg focus:outline-none focus:border-fg"
+            />
+            {customers
+              .filter((u) => {
+                const q = customerSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  u.name.toLowerCase().includes(q) ||
+                  u.email.toLowerCase().includes(q) ||
+                  u.phone.toLowerCase().includes(q)
+                );
+              })
+              .map((u) => (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
+                >
+                  <span className="w-11 h-11 rounded-full bg-tile grid place-items-center font-bold text-fg">
+                    {u.name[0]}
+                  </span>
+                  <div className="flex-[2_1_180px] min-w-0">
+                    <p className="font-semibold text-base text-fg">{u.name}</p>
+                    <p className="text-sm text-muted">
+                      {u.phone} · {u.email}
+                    </p>
+                  </div>
+                  <span className="text-sm text-muted">
+                    {u.ordersCount} orders
+                  </span>
+                  <span className="text-[15px] font-semibold tabular-nums">
+                    {formatPKR(u.totalSpent)}
+                  </span>
                 </div>
-                <span className="text-sm text-muted">
-                  {u.ordersCount} orders
-                </span>
-                <span className="text-[15px] font-semibold tabular-nums">
-                  {formatPKR(u.totalSpent)}
-                </span>
-              </div>
-            ))}
+              ))}
           </div>
         )}
 
         {/* 6. RETURNS */}
         {tab === "returns" && (
-          <div className="space-y-3 animate-fade-up">
-            {returns.map((r) => (
-              <div
-                key={r.id}
-                className="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
-              >
-                <div className="flex-1 min-w-[220px]">
-                  <p className="font-semibold text-base text-fg">
-                    Order #{sanitizeClientText(r.orderId)} ·{" "}
-                    {sanitizeClientText(r.reason)}
-                  </p>
-                  <p className="text-sm text-muted">
-                    {sanitizeClientText(r.email)} —{" "}
-                    {sanitizeClientText(r.details)}
-                  </p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-tile text-xs font-semibold">
-                  {r.status}
-                </span>
-                {r.status === "Requested" && (
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateReturnStatus(r.id, "Approved");
-                        void fetch(`/api/returns/${r.id}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ status: "Approved" }),
-                        });
-                        showToast("Return approved");
-                      }}
-                      className="h-10 px-4 rounded-full bg-accent text-accent-fg text-sm font-semibold cursor-pointer"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateReturnStatus(r.id, "Rejected");
-                        void fetch(`/api/returns/${r.id}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ status: "Rejected" }),
-                        });
-                        showToast("Return rejected", "danger");
-                      }}
-                      className="h-10 px-4 rounded-full border-[1.5px] border-danger text-danger text-sm font-semibold cursor-pointer"
-                    >
-                      Reject
-                    </button>
+          <div className="space-y-4 animate-fade-up">
+            <input
+              type="search"
+              value={returnSearch}
+              onChange={(e) => setReturnSearch(e.target.value)}
+              placeholder="Search returns by order ID, email, or reason"
+              className="h-12 w-full sm:w-96 rounded-[14px] border-[1.5px] border-line bg-card px-4 text-sm text-fg focus:outline-none focus:border-fg"
+            />
+            {returns
+              .filter((r) => {
+                const q = returnSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  r.orderId.toLowerCase().includes(q) ||
+                  r.email.toLowerCase().includes(q) ||
+                  r.reason.toLowerCase().includes(q) ||
+                  r.details.toLowerCase().includes(q)
+                );
+              })
+              .map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
+                >
+                  <div className="flex-1 min-w-[220px]">
+                    <p className="font-semibold text-base text-fg">
+                      Order #{sanitizeClientText(r.orderId)} ·{" "}
+                      {sanitizeClientText(r.reason)}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {sanitizeClientText(r.email)} —{" "}
+                      {sanitizeClientText(r.details)}
+                    </p>
                   </div>
-                )}
-              </div>
-            ))}
+                  <span className="px-3 py-1 rounded-full bg-tile text-xs font-semibold">
+                    {r.status}
+                  </span>
+                  {r.status === "Requested" && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateReturnStatus(r.id, "Approved");
+                          void fetch(`/api/returns/${r.id}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ status: "Approved" }),
+                          });
+                          showToast("Return approved");
+                        }}
+                        className="h-10 px-4 rounded-full bg-accent text-accent-fg text-sm font-semibold cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateReturnStatus(r.id, "Rejected");
+                          void fetch(`/api/returns/${r.id}`, {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ status: "Rejected" }),
+                          });
+                          showToast("Return rejected", "danger");
+                        }}
+                        className="h-10 px-4 rounded-full border-[1.5px] border-danger text-danger text-sm font-semibold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
           </div>
         )}
 
-        {/* 7. COUPONS */}
-        {tab === "coupons" && (
-          <div className="space-y-5 animate-fade-up">
-            <form
-              onSubmit={handleAddCoupon}
-              noValidate
-              className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end p-5 rounded-[24px] bg-tile"
-            >
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold">Code</label>
-                <input
-                  name="code"
-                  value={cpnForm.values.code}
-                  onChange={cpnForm.onChange}
-                  placeholder="EID15"
-                  className={inputClass(Boolean(cpnForm.errors.code))}
-                />
-                {cpnForm.errors.code && (
-                  <span className="text-xs text-danger">
-                    {cpnForm.errors.code}
-                  </span>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold">Discount %</label>
-                <input
-                  name="discountPercent"
-                  type="number"
-                  value={cpnForm.values.discountPercent}
-                  onChange={cpnForm.onChange}
-                  className={inputClass(Boolean(cpnForm.errors.discountPercent))}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold">
-                  Min Order (Rs.)
-                </label>
-                <input
-                  name="minOrder"
-                  type="number"
-                  value={cpnForm.values.minOrder}
-                  onChange={cpnForm.onChange}
-                  className={inputClass(Boolean(cpnForm.errors.minOrder))}
-                />
-              </div>
-              <button
-                type="submit"
-                className="h-12 px-5 rounded-full bg-accent text-accent-fg text-sm font-semibold cursor-pointer"
-              >
-                Create coupon
-              </button>
-            </form>
-
-            <div className="space-y-3">
-              {coupons.map((k) => (
+        {/* 7. MESSAGES */}
+        {tab === "messages" && (
+          <div className="space-y-4 animate-fade-up">
+            <input
+              type="search"
+              value={messageSearch}
+              onChange={(e) => setMessageSearch(e.target.value)}
+              placeholder="Search messages by name, email, subject, or text"
+              className="h-12 w-full sm:w-96 rounded-[14px] border-[1.5px] border-line bg-card px-4 text-sm text-fg focus:outline-none focus:border-fg"
+            />
+            {messages
+              .filter((m) => {
+                const q = messageSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  m.name.toLowerCase().includes(q) ||
+                  m.email.toLowerCase().includes(q) ||
+                  m.subject.toLowerCase().includes(q) ||
+                  m.message.toLowerCase().includes(q)
+                );
+              })
+              .map((m) => (
                 <div
-                  key={k.id}
-                  className="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
+                  key={m.id}
+                  className="p-5 rounded-[20px] bg-card border border-line space-y-3"
                 >
-                  <div>
-                    <p className="font-semibold text-base tracking-wider text-fg">
-                      {k.code}
-                    </p>
-                    <p className="text-sm text-muted">
-                      {k.discountPercent}% off · Min {formatPKR(k.minOrder)}
-                    </p>
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex-1 min-w-[240px] space-y-1">
+                      <p className="font-semibold text-base text-fg">
+                        {sanitizeClientText(m.name)}{" "}
+                        <span className="font-normal text-muted">
+                          · {sanitizeClientText(m.subject)}
+                        </span>
+                      </p>
+                      <p className="text-[15px] text-muted leading-relaxed">
+                        {sanitizeClientText(m.message)}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {sanitizeClientText(m.email)}
+                      </p>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-tile text-xs font-semibold">
+                      {m.status}
+                    </span>
                   </div>
-                  <div className="flex gap-2">
+
+                  {m.replyText && (
+                    <div className="rounded-2xl bg-tile/70 px-4 py-3 text-sm text-fg">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted block mb-1">
+                        Admin reply
+                      </span>
+                      <p>{sanitizeClientText(m.replyText)}</p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={replyDrafts[m.id] ?? ""}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({
+                          ...prev,
+                          [m.id]: e.target.value,
+                        }))
+                      }
+                      placeholder={
+                        m.replyText
+                          ? "Update reply to customer..."
+                          : "Write a reply to this customer..."
+                      }
+                      className="flex-1 min-w-[220px] h-10 rounded-full border border-line bg-bg px-4 text-sm text-fg placeholder:text-muted focus:outline-none focus:border-fg"
+                    />
                     <button
                       type="button"
-                      onClick={() => {
-                        toggleCoupon(k.id);
-                        void fetch(`/api/coupons/${k.id}`, {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ active: !k.active }),
-                        });
-                      }}
-                      className={cn(
-                        "h-10 px-4 rounded-full border-[1.5px] text-sm font-semibold cursor-pointer",
-                        k.active
-                          ? "bg-fg text-bg border-fg"
-                          : "border-line text-muted"
-                      )}
+                      disabled={sendingReplyId === m.id}
+                      onClick={() => void handleSendReply(m.id)}
+                      className="h-10 px-5 rounded-full bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
                     >
-                      {k.active ? "Active" : "Paused"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        deleteCoupon(k.id);
-                        void fetch(`/api/coupons/${k.id}`, {
-                          method: "DELETE",
-                        });
-                      }}
-                      className="h-10 px-4 rounded-full border-[1.5px] border-danger text-sm font-semibold text-danger cursor-pointer"
-                    >
-                      Delete
+                      {sendingReplyId === m.id ? "Sending..." : "Send reply"}
                     </button>
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        )}
-
-        {/* 8. MESSAGES */}
-        {tab === "messages" && (
-          <div className="space-y-3 animate-fade-up">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className="flex flex-wrap items-start justify-between gap-4 p-5 rounded-[20px] bg-card border border-line"
-              >
-                <div className="flex-1 min-w-[240px] space-y-1">
-                  <p className="font-semibold text-base text-fg">
-                    {sanitizeClientText(m.name)}{" "}
-                    <span className="font-normal text-muted">
-                      · {sanitizeClientText(m.subject)}
-                    </span>
-                  </p>
-                  <p className="text-[15px] text-muted leading-relaxed">
-                    {sanitizeClientText(m.message)}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {sanitizeClientText(m.email)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-tile text-xs font-semibold">
-                    {m.status}
-                  </span>
-                  {m.status === "Unread" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        markMessageReplied(m.id);
-                        void fetch(`/api/messages/${m.id}`, {
-                          method: "PATCH",
-                        });
-                        showToast("Marked as replied");
-                      }}
-                      className="h-10 px-4 rounded-full bg-accent text-accent-fg text-sm font-semibold cursor-pointer"
-                    >
-                      Mark replied
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
           </div>
         )}
 

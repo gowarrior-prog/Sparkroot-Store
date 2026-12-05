@@ -5,7 +5,6 @@ import { CATEGORIES } from "@/data/categories";
 import type {
   Category,
   ContactMessage,
-  Coupon,
   CustomerRecord,
   Product,
   ReturnRequest,
@@ -27,7 +26,6 @@ const DEFAULT_SETTINGS: StoreSettings = {
 interface AdminState {
   products: Product[];
   categories: Category[];
-  coupons: Coupon[];
   customers: CustomerRecord[];
   messages: ContactMessage[];
   returns: ReturnRequest[];
@@ -82,11 +80,8 @@ interface AdminState {
   updateCategory: (id: string, patch: Partial<Category>) => void;
   deleteCategory: (id: string) => void;
   removeCategory: (id: string) => Promise<void>;
-  addCoupon: (coupon: Coupon) => void;
-  toggleCoupon: (id: string) => void;
-  deleteCoupon: (id: string) => void;
   addMessage: (message: ContactMessage) => void;
-  markMessageReplied: (id: string) => void;
+  markMessageReplied: (id: string, replyText?: string) => void;
   addReturn: (ret: ReturnRequest) => void;
   updateReturnStatus: (id: string, status: ReturnRequest["status"]) => void;
   updateSettings: (patch: Partial<StoreSettings>) => void;
@@ -95,7 +90,6 @@ interface AdminState {
 export const useAdminStore = create<AdminState>()((set, get) => ({
       products: [],
       categories: CATEGORIES,
-      coupons: [],
       customers: [],
       messages: [],
       returns: [],
@@ -155,14 +149,7 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
 
       fetchStorefrontMeta: async () => {
         try {
-          const [cpnRes, setRes] = await Promise.all([
-            fetch("/api/coupons", { cache: "no-store" }),
-            fetch("/api/settings", { cache: "no-store" }),
-          ]);
-          if (cpnRes.ok) {
-            const { coupons } = (await cpnRes.json()) as { coupons?: Coupon[] };
-            if (Array.isArray(coupons)) set({ coupons });
-          }
+          const setRes = await fetch("/api/settings", { cache: "no-store" });
           if (setRes.ok) {
             const { settings } = (await setRes.json()) as {
               settings?: StoreSettings | null;
@@ -369,22 +356,19 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         set({ categories: get().categories.filter((c) => c.id !== id) });
       },
 
-      addCoupon: (coupon) => set({ coupons: [coupon, ...get().coupons] }),
-      toggleCoupon: (id) =>
-        set({
-          coupons: get().coupons.map((c) =>
-            c.id === id ? { ...c, active: !c.active } : c
-          ),
-        }),
-      deleteCoupon: (id) =>
-        set({ coupons: get().coupons.filter((c) => c.id !== id) }),
-
       addMessage: (message) =>
         set({ messages: [message, ...get().messages] }),
-      markMessageReplied: (id) =>
+      markMessageReplied: (id, replyText) =>
         set({
           messages: get().messages.map((m) =>
-            m.id === id ? { ...m, status: "Replied" } : m
+            m.id === id
+              ? {
+                  ...m,
+                  status: "Replied",
+                  ...(replyText !== undefined ? { replyText } : {}),
+                  repliedAt: new Date().toISOString(),
+                }
+              : m
           ),
         }),
 

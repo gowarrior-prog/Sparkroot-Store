@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Heart, Plus, ShoppingBag } from "lucide-react";
 import { ProductArt } from "@/components/ProductArt";
 import { formatPKR } from "@/lib/format";
 import { PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
@@ -26,6 +27,7 @@ export function ProductCard({
   className,
   priority = false,
 }: ProductCardProps) {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const addItem = useCartStore((s) => s.addItem);
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
@@ -39,6 +41,7 @@ export function ProductCard({
 
   const wishlisted = mounted && wishlistItems.includes(product.id);
   const isDark = mounted && theme === "sparkroot-dark";
+
   const categoryTintMap: Record<string, string> = {
     watches: "color-mix(in srgb, #9AA3B2 22%, var(--tile))",
     women: "color-mix(in srgb, #F29BB5 22%, var(--tile))",
@@ -48,13 +51,22 @@ export function ProductCard({
     jewellery: "color-mix(in srgb, #78D0C6 22%, var(--tile))",
     toys: "color-mix(in srgb, #A5D97A 22%, var(--tile))",
   };
+
   const resolvedTileBg =
     categoryTintMap[product.categorySlug] ??
     (isDark ? product.darkTileBg : product.tileBg);
 
   const handleQuickAdd = () => {
-    addItem(product.id, 1);
+    if (product.stock <= 0) {
+      showToast(`${product.name} is out of stock`, "danger");
+      return;
+    }
+    addItem(product.id, 1, product.stock);
     showToast(`Added ${product.name} to cart`);
+  };
+
+  const handleBuyNow = () => {
+    router.push(`/product/${product.id}`);
   };
 
   const handleWishlist = () => {
@@ -71,10 +83,10 @@ export function ProductCard({
 
   return (
     <article className={cn("group flex flex-col", className)}>
-      {/* Tinted Product Tile */}
+      {/* Product Image / Art - balanced square ratio */}
       <div
         className={cn(
-          "relative flex aspect-square w-full items-center justify-center rounded-[24px] overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5 border border-line/40",
+          "relative flex aspect-square w-full items-center justify-center rounded-[22px] overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5 border border-line/40",
           !hasImage && "p-6"
         )}
         style={{
@@ -82,7 +94,7 @@ export function ProductCard({
         }}
       >
         {product.tag && (
-          <span className="absolute left-3.5 top-3.5 z-10 rounded-full bg-card px-2.5 py-0.5 text-[11px] font-medium text-fg shadow-2xs border border-line/50">
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-card px-2.5 py-0.5 text-[11px] font-medium text-fg shadow-2xs border border-line/50">
             {product.tag}
           </span>
         )}
@@ -90,8 +102,12 @@ export function ProductCard({
         <button
           type="button"
           onClick={handleWishlist}
-          aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-          className="absolute right-3.5 top-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-card text-fg shadow-2xs border border-line/50 transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer"
+          aria-label={
+            wishlisted
+              ? `Remove ${product.name} from wishlist`
+              : `Save ${product.name} to wishlist`
+          }
+          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-card text-fg shadow-2xs border border-line/50 transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer"
         >
           <Heart
             className={cn(
@@ -104,7 +120,7 @@ export function ProductCard({
         <Link
           href={`/product/${product.id}`}
           aria-label={`View ${product.name}`}
-          className="relative flex items-center justify-center w-full h-full"
+          className="relative flex items-center justify-center w-full h-full p-4"
         >
           {safeImg ? (
             <Image
@@ -116,21 +132,27 @@ export function ProductCard({
               placeholder="blur"
               blurDataURL={PRODUCT_BLUR_DATA_URL}
               unoptimized={safeImg.startsWith("data:")}
-              className="object-cover transition-transform duration-200 group-hover:scale-105"
+              className={cn(
+                "object-contain p-3 transition-transform duration-200 group-hover:scale-[1.03]",
+                !isDark && "mix-blend-multiply"
+              )}
             />
           ) : (
             <ProductArt
               svgKey={product.svgKey}
-              className="h-28 w-28 sm:h-32 sm:w-32 text-fg transition-transform duration-200 group-hover:scale-105"
+              className="h-24 w-24 sm:h-28 sm:w-28 text-fg transition-transform duration-200 group-hover:scale-105"
             />
           )}
         </Link>
       </div>
 
-      {/* Product Details Row */}
+      {/* Product Details */}
       <div className="mt-3 flex items-start justify-between gap-3 px-0.5">
-        <div className="min-w-0">
-          <Link href={`/product/${product.id}`} className="hover:underline">
+        <div className="min-w-0 flex-1">
+          <Link
+            href={`/product/${product.id}`}
+            className="hover:underline"
+          >
             <h3 className="truncate font-heading text-[15px] font-semibold text-fg leading-snug">
               {product.name}
             </h3>
@@ -140,14 +162,16 @@ export function ProductCard({
             <span className="text-sm font-semibold text-fg">
               {formatPKR(product.price)}
             </span>
-            {product.compareAtPrice && product.compareAtPrice > product.price && (
-              <span className="text-xs text-muted line-through">
-                {formatPKR(product.compareAtPrice)}
-              </span>
-            )}
+            {product.compareAtPrice &&
+              product.compareAtPrice > product.price && (
+                <span className="text-xs text-muted line-through">
+                  {formatPKR(product.compareAtPrice)}
+                </span>
+              )}
           </div>
         </div>
 
+        {/* Quick Add (+) */}
         <button
           type="button"
           onClick={handleQuickAdd}
@@ -157,6 +181,16 @@ export function ProductCard({
           <Plus className="h-4 w-4" />
         </button>
       </div>
+
+      {/* Buy Now Button → Product Detail Page */}
+      <button
+        type="button"
+        onClick={handleBuyNow}
+        className="mt-3 w-full flex items-center justify-center gap-2 h-10 rounded-full bg-fg text-bg text-sm font-semibold transition-all duration-150 hover:opacity-90 active:scale-[0.98] cursor-pointer"
+      >
+        <ShoppingBag className="h-4 w-4" />
+        Buy Now
+      </button>
     </article>
   );
 }

@@ -14,6 +14,8 @@ export async function GET() {
       email: m.email,
       subject: m.subject,
       message: m.message,
+      replyText: m.replyText ?? undefined,
+      repliedAt: m.repliedAt?.toISOString(),
       createdAt: m.createdAt.toISOString(),
       status: m.status === "REPLIED" ? ("Replied" as const) : ("Unread" as const),
     }));

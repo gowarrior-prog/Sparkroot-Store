@@ -7,9 +7,11 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { PageHeader } from "@/components/PageHeader";
 import { ProductArt } from "@/components/ProductArt";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { formatPKR } from "@/lib/format";
 import { useOrdersStore } from "@/store/ordersStore";
 import { useAdminStore } from "@/store/adminStore";
+import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/store";
 
@@ -40,9 +42,27 @@ export function OrdersClient() {
   const [mounted, setMounted] = useState(false);
   const [tab, setTab] = useState<TabFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const orders = useOrdersStore((s) => s.orders);
+  const syncOrderStatus = useOrdersStore((s) => s.syncOrderStatus);
   const products = useAdminStore((s) => s.products);
+  const showToast = useToastStore((s) => s.showToast);
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTargetId) return;
+    setCancelling(true);
+    try {
+      await syncOrderStatus(cancelTargetId, "Cancelled");
+      showToast(`Order ${cancelTargetId} cancelled`);
+      setCancelTargetId(null);
+    } catch {
+      showToast("Failed to cancel order", "danger");
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -257,6 +277,16 @@ export function OrdersClient() {
                       >
                         Need help?
                       </Link>
+                      {(order.status === "Pending" ||
+                        order.status === "Confirmed") && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelTargetId(order.id)}
+                          className="h-11 px-5 rounded-full border-[1.5px] border-danger text-sm font-semibold text-danger hover:bg-danger/10 transition-colors cursor-pointer"
+                        >
+                          Cancel order
+                        </button>
+                      )}
                     </div>
                   </article>
                 );
@@ -267,6 +297,18 @@ export function OrdersClient() {
       </main>
 
       <Footer />
+
+      <ConfirmModal
+        open={Boolean(cancelTargetId)}
+        title={`Cancel order ${cancelTargetId ?? ""}?`}
+        description="Are you sure you want to cancel this order? Reserved stock will be restored."
+        confirmLabel="Cancel order"
+        variant="danger"
+        icon="alert"
+        loading={cancelling}
+        onConfirm={handleConfirmCancel}
+        onCancel={() => !cancelling && setCancelTargetId(null)}
+      />
     </div>
   );
 }

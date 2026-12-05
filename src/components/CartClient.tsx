@@ -17,31 +17,23 @@ import { useToastStore } from "@/store/toastStore";
 
 export function CartClient() {
   const [mounted, setMounted] = useState(false);
-  const [promoInput, setPromoInput] = useState("");
-  const [promoMsg, setPromoMsg] = useState("");
 
   const items = useCartStore((s) => s.items);
-  const couponCode = useCartStore((s) => s.couponCode);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
-  const applyCoupon = useCartStore((s) => s.applyCoupon);
 
   const products = useAdminStore((s) => s.products);
-  const coupons = useAdminStore((s) => s.coupons);
   const settings = useAdminStore((s) => s.settings);
   const showToast = useToastStore((s) => s.showToast);
 
   useEffect(() => {
     setMounted(true);
-    if (couponCode) setPromoInput(couponCode);
-  }, [couponCode]);
+  }, []);
 
   const {
     lines,
     itemCount,
     subtotal,
-    activeCoupon,
-    discount,
     deliveryFee,
     total,
     remainingForFree,
@@ -49,43 +41,18 @@ export function CartClient() {
   } = useMemo(
     () =>
       mounted
-        ? calculateCartTotals(items, products, couponCode, coupons, settings)
+        ? calculateCartTotals(items, products, settings)
         : {
             lines: [],
             itemCount: 0,
             subtotal: 0,
-            activeCoupon: null,
-            discount: 0,
             deliveryFee: 0,
             total: 0,
             remainingForFree: 0,
             freeProgressPct: 0,
           },
-    [couponCode, coupons, items, mounted, products, settings]
+    [items, mounted, products, settings]
   );
-
-  const handleApplyPromo = () => {
-    const code = promoInput.trim().toUpperCase();
-    if (!code) {
-      applyCoupon(null);
-      setPromoMsg("");
-      return;
-    }
-    const found = coupons.find((c) => c.code.toUpperCase() === code && c.active);
-    if (!found) {
-      setPromoMsg("Invalid or expired promo code. Try SPARK10.");
-      return;
-    }
-    if (subtotal < found.minOrder) {
-      setPromoMsg(
-        `Minimum order of ${formatPKR(found.minOrder)} required for ${found.code}.`
-      );
-      return;
-    }
-    applyCoupon(found.code);
-    setPromoMsg(`${found.code} applied (${found.discountPercent}% off).`);
-    showToast(`Promo ${found.code} applied`);
-  };
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg">
@@ -146,10 +113,10 @@ export function CartClient() {
                       product={product}
                       quantity={quantity}
                       onDecrement={() =>
-                        updateQuantity(product.id, quantity - 1)
+                        updateQuantity(product.id, quantity - 1, product.stock)
                       }
                       onIncrement={() =>
-                        updateQuantity(product.id, quantity + 1)
+                        updateQuantity(product.id, quantity + 1, product.stock)
                       }
                       onRemove={() => {
                         removeItem(product.id);
@@ -172,50 +139,10 @@ export function CartClient() {
               <OrderSummaryCard
                 className="flex-[1_1_320px] min-w-0"
                 subtotal={subtotal}
-                discount={discount}
-                discountLabel={
-                  activeCoupon
-                    ? `Discount (${activeCoupon.discountPercent}%)`
-                    : "Discount"
-                }
                 deliveryFee={deliveryFee}
                 total={total}
                 footer={
                   <div className="flex flex-col gap-4 pt-1">
-                    <div className="flex flex-col gap-2">
-                      <label
-                        htmlFor="promo"
-                        className="text-sm font-semibold text-fg"
-                      >
-                        Promo code
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          id="promo"
-                          type="text"
-                          value={promoInput}
-                          onChange={(e) => setPromoInput(e.target.value)}
-                          placeholder="Try SPARK10"
-                          className="flex-1 min-w-0 h-12 rounded-[14px] border-[1.5px] border-line bg-bg px-4 text-[15px] text-fg placeholder:text-muted focus:outline-none focus:border-fg"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleApplyPromo}
-                          className="h-12 px-5 rounded-[14px] bg-fg text-bg text-[15px] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
-                        >
-                          Apply
-                        </button>
-                      </div>
-                      {promoMsg && (
-                        <span
-                          role="status"
-                          className="text-[13px] text-muted"
-                        >
-                          {promoMsg}
-                        </span>
-                      )}
-                    </div>
-
                     <Link
                       href="/checkout"
                       className="flex items-center justify-center gap-2.5 h-14 rounded-full bg-accent text-accent-fg text-base font-semibold hover:opacity-90 active:scale-[0.98] transition-all"

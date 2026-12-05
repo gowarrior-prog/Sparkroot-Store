@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -8,16 +9,16 @@ import {
   ChevronDown,
   Heart,
   Menu,
-  Moon,
   Search,
   ShoppingBag,
-  Sun,
   User,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
+import { sanitizeImageSrc } from "@/lib/security/url";
 import { CATEGORIES } from "@/data/categories";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
@@ -48,9 +49,12 @@ export function Navbar({
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const shopRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -65,6 +69,7 @@ export function Navbar({
     setMounted(true);
   }, []);
 
+  // Outside click handler
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (shopRef.current && !shopRef.current.contains(e.target as Node)) {
@@ -73,16 +78,31 @@ export function Navbar({
       if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
         setAccountOpen(false);
       }
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Escape key closes suggestions
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setSearchOpen(false);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const cartCount = mounted
     ? cartItems
-      .filter((item) => products.some((p) => p.id === item.productId))
-      .reduce((sum, item) => sum + item.quantity, 0)
+        .filter((item) => products.some((p) => p.id === item.productId))
+        .reduce((sum, item) => sum + item.quantity, 0)
     : 0;
+
   const wishlistCount = mounted
     ? wishlistItems.filter((id) => products.some((p) => p.id === id)).length
     : 0;
@@ -101,19 +121,45 @@ export function Navbar({
     return () => clearTimeout(timer);
   }, [localSearch, onSearchChange]);
 
+  // Fast client-side suggestions
+  const suggestions = useMemo(() => {
+    const q = localSearch.trim().toLowerCase();
+    if (!q || q.length < 1) return [];
+
+    return products
+      .filter((p) => {
+        const name = (p.name || "").toLowerCase();
+        const desc = (p.description || "").toLowerCase();
+        const cat = (p.category || "").toLowerCase();
+        return name.includes(q) || desc.includes(q) || cat.includes(q);
+      })
+      .slice(0, 8);
+  }, [localSearch, products]);
+
   const queryValue = localSearch;
 
   const handleSearchInput = (val: string) => {
     setLocalSearch(val);
+    setSearchOpen(true);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSearchSubmit = (e?: React.SyntheticEvent) => {
+    e?.preventDefault();
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
+    const q = localSearch.trim();
     if (!onSearchChange) {
-      const q = localSearch.trim();
-      setMobileMenuOpen(false);
       router.push(q ? `/shop?q=${encodeURIComponent(q)}` : "/shop");
+    } else {
+      onSearchChange(q);
     }
+  };
+
+  const handleSuggestionClick = (product: any) => {
+    setSearchOpen(false);
+    setLocalSearch("");
+    setMobileMenuOpen(false);
+    router.push(`/product/${product.id}`);
   };
 
   const handleCategoryPick = (slug: string) => {
@@ -139,6 +185,81 @@ export function Navbar({
         : "text-muted hover:text-fg"
     );
 
+  // Search Suggestions Dropdown
+  const SearchSuggestions = ({ isMobile = false }: { isMobile?: boolean }) => {
+    if (!searchOpen || suggestions.length === 0) return null;
+
+    return (
+      <div
+        className={cn(
+          "absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-line bg-card shadow-xl overflow-hidden animate-fade-up",
+          isMobile ? "mx-0" : ""
+        )}
+      >
+        <div className="max-h-80 overflow-y-auto py-2">
+          {suggestions.map((product) => {
+            const thumb = sanitizeImageSrc(product.images?.[0]);
+            return (
+              <button
+                key={product.id}
+                type="button"
+                onClick={() => handleSuggestionClick(product)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-tile transition-colors text-left cursor-pointer"
+              >
+                <div className="relative w-11 h-11 rounded-xl bg-tile grid place-items-center shrink-0 overflow-hidden border border-line/40">
+                  {thumb ? (
+                    <Image
+                      src={thumb}
+                      alt={product.name}
+                      fill
+                      sizes="44px"
+                      placeholder="blur"
+                      blurDataURL={PRODUCT_BLUR_DATA_URL}
+                      unoptimized={thumb.startsWith("data:")}
+                      className="object-cover"
+                    />
+                  ) : (
+                    <ProductArt
+                      svgKey={product.svgKey || "aero-watch"}
+                      className="w-6 h-6"
+                    />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-fg truncate">
+                    {product.name}
+                  </p>
+                  <p className="text-xs text-muted truncate">
+                    {product.category || "Product"}
+                    {product.price != null && (
+                      <span className="ml-2 font-semibold text-fg">
+                        Rs {product.price}
+                      </span>
+                    )}
+                    <span className="ml-2">
+                      · {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+                    </span>
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="border-t border-line">
+          <button
+            type="button"
+            onClick={handleSearchSubmit}
+            className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-fg hover:bg-tile transition-colors"
+          >
+            <span>View all results for “{localSearch.trim()}”</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <header className="sticky top-0 z-40 w-full bg-bg/90 backdrop-blur-md border-b border-line/80">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -160,6 +281,7 @@ export function Navbar({
                 onClick={() => {
                   setShopOpen((prev) => !prev);
                   setAccountOpen(false);
+                  setSearchOpen(false);
                 }}
                 className={cn(navLinkClass(isShop), "cursor-pointer")}
                 aria-expanded={shopOpen}
@@ -234,30 +356,34 @@ export function Navbar({
 
           {/* Search + Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <form
-              onSubmit={handleSearchSubmit}
+            {/* Desktop Search */}
+            <div
               className="relative hidden md:block w-44 lg:w-56 xl:w-64"
+              ref={searchRef}
             >
-              <button
-                type="submit"
-                aria-label="Search"
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted hover:text-fg cursor-pointer"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-              <input
-                type="search"
-                value={queryValue}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                placeholder="Search products"
-                aria-label="Search products"
-                className="h-9 w-full rounded-full border border-line bg-card pl-9 pr-4 text-xs text-fg placeholder:text-muted focus:outline-none focus:border-fg transition-colors"
-              />
-            </form>
+              <form onSubmit={handleSearchSubmit} className="relative">
+                <button
+                  type="submit"
+                  aria-label="Search"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted hover:text-fg cursor-pointer z-10"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={queryValue}
+                  onChange={(e) => handleSearchInput(e.target.value)}
+                  onFocus={() => setSearchOpen(true)}
+                  placeholder="Search products..."
+                  aria-label="Search products"
+                  autoComplete="off"
+                  className="h-9 w-full rounded-full border border-line bg-card pl-9 pr-4 text-xs text-fg placeholder:text-muted focus:outline-none focus:border-fg transition-colors"
+                />
+              </form>
 
-            {/* Theme toggle */}
-        
-         
+              <SearchSuggestions />
+            </div>
 
             {/* Wishlist */}
             <Link
@@ -280,6 +406,7 @@ export function Navbar({
                 onClick={() => {
                   setAccountOpen((prev) => !prev);
                   setShopOpen(false);
+                  setSearchOpen(false);
                 }}
                 aria-label="Account menu"
                 aria-expanded={accountOpen}
@@ -381,7 +508,10 @@ export function Navbar({
             {/* Mobile Menu Toggle */}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setSearchOpen(false);
+              }}
               className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-full text-fg hover:bg-tile transition-colors cursor-pointer"
               aria-label="Toggle mobile menu"
               aria-expanded={mobileMenuOpen}
@@ -398,17 +528,23 @@ export function Navbar({
         {/* Mobile search + nav drawer */}
         {mobileMenuOpen && (
           <div className="md:hidden pb-4 pt-2 border-t border-line/60 space-y-3 animate-fade-up">
-            <form onSubmit={handleSearchSubmit} className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
-              <input
-                type="search"
-                value={queryValue}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                placeholder="Search products"
-                aria-label="Search products"
-                className="h-10 w-full rounded-full border border-line bg-card pl-9 pr-4 text-sm text-fg placeholder:text-muted focus:outline-none focus:border-fg"
-              />
-            </form>
+            <div className="relative" ref={searchRef}>
+              <form onSubmit={handleSearchSubmit} className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
+                <input
+                  type="search"
+                  value={queryValue}
+                  onChange={(e) => handleSearchInput(e.target.value)}
+                  onFocus={() => setSearchOpen(true)}
+                  placeholder="Search products..."
+                  aria-label="Search products"
+                  autoComplete="off"
+                  className="h-10 w-full rounded-full border border-line bg-card pl-9 pr-4 text-sm text-fg placeholder:text-muted focus:outline-none focus:border-fg"
+                />
+              </form>
+              <SearchSuggestions isMobile />
+            </div>
+
             <div className="flex flex-col divide-y divide-line text-sm font-medium">
               <Link
                 href="/"
@@ -481,7 +617,7 @@ export function Navbar({
         )}
       </div>
 
-      {/* Mobile horizontal category chips */}
+      {/* Mobile category chips */}
       <div className="md:hidden border-t border-line/50 px-4 py-2 overflow-x-auto flex items-center gap-2 no-scrollbar">
         <button
           type="button"
@@ -511,6 +647,7 @@ export function Navbar({
           </button>
         ))}
       </div>
+
       <ConfirmModal
         open={signOutConfirmOpen}
         title="Sign out?"

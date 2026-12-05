@@ -65,8 +65,9 @@ export function CartItemRow({
             <button
               type="button"
               onClick={onIncrement}
+              disabled={quantity >= product.stock}
               aria-label={`Increase quantity of ${product.name}`}
-              className="w-10 h-10 rounded-full grid place-items-center text-fg hover:bg-tile transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-full grid place-items-center text-fg hover:bg-tile transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" />
             </button>

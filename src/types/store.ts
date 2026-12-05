@@ -104,6 +104,8 @@ export interface ContactMessage {
   email: string;
   subject: string;
   message: string;
+  replyText?: string;
+  repliedAt?: string;
   createdAt: string;
   status: "Unread" | "Replied";
 }

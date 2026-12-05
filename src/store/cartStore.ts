@@ -6,51 +6,60 @@ import type { CartItem } from "@/types/store";
 
 interface CartState {
   items: CartItem[];
-  couponCode: string | null;
-  addItem: (productId: string, quantity?: number) => void;
+  addItem: (productId: string, quantity?: number, maxStock?: number) => void;
   removeItem: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  updateQuantity: (
+    productId: string,
+    quantity: number,
+    maxStock?: number
+  ) => void;
   clearCart: () => void;
-  applyCoupon: (code: string | null) => void;
 }
 
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
-      couponCode: null,
-      addItem: (productId, quantity = 1) => {
+      addItem: (productId, quantity = 1, maxStock) => {
+        if (maxStock !== undefined && maxStock <= 0) return;
         const current = get().items;
         const existing = current.find((i) => i.productId === productId);
         if (existing) {
+          const nextQty =
+            maxStock !== undefined
+              ? Math.min(maxStock, existing.quantity + quantity)
+              : existing.quantity + quantity;
           set({
             items: current.map((i) =>
-              i.productId === productId
-                ? { ...i, quantity: i.quantity + quantity }
-                : i
+              i.productId === productId ? { ...i, quantity: nextQty } : i
             ),
           });
         } else {
-          set({ items: [...current, { productId, quantity }] });
+          const initQty =
+            maxStock !== undefined
+              ? Math.min(maxStock, Math.max(1, quantity))
+              : Math.max(1, quantity);
+          set({ items: [...current, { productId, quantity: initQty }] });
         }
       },
       removeItem: (productId) =>
         set({
           items: get().items.filter((i) => i.productId !== productId),
         }),
-      updateQuantity: (productId, quantity) => {
+      updateQuantity: (productId, quantity, maxStock) => {
         if (quantity <= 0) {
           get().removeItem(productId);
           return;
         }
+        const clamped =
+          maxStock !== undefined ? Math.min(maxStock, quantity) : quantity;
         set({
           items: get().items.map((i) =>
-            i.productId === productId ? { ...i, quantity } : i
+            i.productId === productId ? { ...i, quantity: clamped } : i
           ),
         });
       },
-      clearCart: () => set({ items: [], couponCode: null }),
-      applyCoupon: (code) => set({ couponCode: code }),
+      clearCart: () => set({ items: [] }),
     }),
     {
       name: "sparkroot-cart",
