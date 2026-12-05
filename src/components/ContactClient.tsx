@@ -43,7 +43,7 @@ const CHANNELS = [
 const FAQS = [
   {
     title: "How long does delivery take?",
-    body: "Orders usually arrive in 2 to 4 days. Delivery is free on orders over Rs. 3,000.",
+    body: "Orders usually arrive in 7 days.",
   },
   {
     title: "Can I pay on delivery?",

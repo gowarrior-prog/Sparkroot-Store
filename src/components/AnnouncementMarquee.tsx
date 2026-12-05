@@ -3,10 +3,10 @@
 import React from "react";
 
 const MARQUEE_ITEMS = [
-  "Free delivery over Rs. 3,000",
+  "Everythingyou need in one place.",
   "Cash on delivery",
   "7-day easy returns",
-  "New deals every week",
+  "New products every week",
 ];
 
 export function AnnouncementMarquee() {
