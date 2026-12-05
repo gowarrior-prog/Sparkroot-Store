@@ -25,9 +25,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "SparkRoot — Everything Store",
+  title: "SparkRoot",
   description:
     "Watches, fashion, mobile accessories, kitchen, jewellery, toys and more. Free delivery over Rs. 3,000, easy returns and cash on delivery.",
+  icons: {
+    icon: "/spark-icon.png",
+    shortcut: "/spark-icon.png",
+    apple: "/spark-icon.png",
+  },
 };
 
 export default function RootLayout({

@@ -51,6 +51,7 @@ export function Logo({
           alt="SparkRoot Logo"
           fill
           priority
+          unoptimized
           sizes={`${dim}px`}
           className="object-cover"
         />
