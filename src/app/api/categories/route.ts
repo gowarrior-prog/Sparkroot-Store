@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/authGuard";
 import {
   CATEGORIES_CACHE_TAG,
   getCachedCategories,
@@ -23,6 +24,9 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const body = await req.json();
     const parsed = categorySchema.safeParse(body);
     if (!parsed.success) {

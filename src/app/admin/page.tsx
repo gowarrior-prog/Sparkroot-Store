@@ -1,8 +1,8 @@
 import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
-import { cookies } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/authSession";
+import { getAuthenticatedUser } from "@/lib/authGuard";
 
 const AdminClient = dynamic(
   () => import("@/components/admin/AdminClient").then((m) => m.AdminClient),
@@ -24,13 +24,32 @@ const AdminClient = dynamic(
 );
 
 async function AdminGuard() {
-  const cookieStore = await cookies();
-  const session = verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
-  if (!session) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
     redirect("/login");
   }
-  if (session.role !== "admin") {
-    redirect("/");
+  if (user.role !== "ADMIN") {
+    return (
+      <div className="min-h-screen bg-bg text-fg flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-3xl border border-line bg-card p-8 text-center space-y-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            403 Forbidden
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight">Access Denied</h1>
+          <p className="text-sm text-muted">
+            You do not have administrator permissions to access this area.
+          </p>
+          <div className="pt-2">
+            <Link
+              href="/account"
+              className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-fg hover:opacity-90 transition-opacity"
+            >
+              Go to my account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
   return <AdminClient />;
 }

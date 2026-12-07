@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/authGuard";
 import type { ReturnStatus } from "@prisma/client";
 
 const RETURN_STATUS_MAP: Record<string, ReturnStatus> = {
@@ -14,6 +15,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const { id } = await context.params;
     const body = await req.json();
     const mapped = RETURN_STATUS_MAP[String(body.status)];

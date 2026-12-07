@@ -1,29 +1,30 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerEnv } from "@/lib/env";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/authSession";
-import { hashPassword, safeSecretEqual, verifyPassword } from "@/lib/password";
+import { requireAuth } from "@/lib/authGuard";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { changePasswordSchema } from "@/lib/schemas";
 
 export async function POST(req: Request) {
   try {
-    const cookieStore = await cookies();
-    const session = verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
-    if (!session) {
+    const auth = await requireAuth();
+    if (auth.response) return auth.response;
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
       return NextResponse.json(
-        { error: "Authentication required" },
-        { status: 401 }
+        { error: "Invalid request body" },
+        { status: 400 }
       );
     }
-    if (session.role !== "admin") {
+
+    // Reject any attempt to tamper with role via password change
+    if ("role" in body) {
       return NextResponse.json(
-        { error: "Admin access required" },
+        { error: "Role cannot be modified" },
         { status: 403 }
       );
     }
 
-    const body = await req.json();
     const parsed = changePasswordSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -33,27 +34,26 @@ export async function POST(req: Request) {
     }
 
     const { currentPassword, newPassword } = parsed.data;
-    const dbAdmin = await prisma.user.findUnique({
-      where: { id: session.id },
-      select: { id: true, role: true, passwordHash: true },
+    const dbUser = await prisma.user.findUnique({
+      where: { id: auth.user.id },
+      select: { id: true, passwordHash: true },
     });
 
-    if (!dbAdmin || dbAdmin.role !== "ADMIN") {
+    if (!dbUser) {
+      return NextResponse.json({ error: "Account not found" }, { status: 404 });
+    }
+
+    if (!dbUser.passwordHash) {
       return NextResponse.json(
-        { error: "Admin account not found" },
-        { status: 404 }
+        { error: "No local password is set for this account" },
+        { status: 400 }
       );
     }
 
-    const env = getServerEnv();
-    const envAdminPassword = env.ADMIN_PASSWORD;
-
-    const currentMatches = dbAdmin.passwordHash
-      ? verifyPassword(currentPassword, dbAdmin.passwordHash)
-      : Boolean(
-          envAdminPassword && safeSecretEqual(currentPassword, envAdminPassword)
-        );
-
+    const currentMatches = await verifyPassword(
+      currentPassword,
+      dbUser.passwordHash
+    );
     if (!currentMatches) {
       return NextResponse.json(
         { error: "Current password is incorrect" },
@@ -61,9 +61,10 @@ export async function POST(req: Request) {
       );
     }
 
+    const newHash = await hashPassword(newPassword);
     await prisma.user.update({
-      where: { id: dbAdmin.id },
-      data: { passwordHash: hashPassword(newPassword) },
+      where: { id: dbUser.id },
+      data: { passwordHash: newHash },
     });
 
     return NextResponse.json({ updated: true });

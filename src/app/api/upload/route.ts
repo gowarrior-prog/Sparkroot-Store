@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient, SPARK_BUCKET } from "@/lib/supabase";
+import { requireAdmin } from "@/lib/authGuard";
 
 export async function POST(req: Request) {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const supabase = createSupabaseAdminClient();
     if (!supabase) {
       return NextResponse.json(

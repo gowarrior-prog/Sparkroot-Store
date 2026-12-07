@@ -54,7 +54,7 @@ export interface User {
   name: string;
   email: string;
   phone: string;
-  role: "customer" | "admin";
+  role: "client" | "admin";
 }
 
 export interface Order {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/authGuard";
 import {
   CATEGORIES_CACHE_TAG,
   PRODUCTS_CACHE_TAG,
@@ -11,6 +12,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const { id } = await context.params;
     await prisma.category.delete({ where: { id } });
     revalidateTag(CATEGORIES_CACHE_TAG, "max");

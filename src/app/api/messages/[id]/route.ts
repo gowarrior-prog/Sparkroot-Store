@@ -1,7 +1,6 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/authSession";
+import { requireAdmin } from "@/lib/authGuard";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 
 export async function PATCH(
@@ -9,14 +8,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const cookieStore = await cookies();
-    const session = verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
-    if (!session || session.role !== "admin") {
-      return NextResponse.json(
-        { error: "Admin access required" },
-        { status: 403 }
-      );
-    }
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
 
     const { id } = await context.params;
     const body = await req.json().catch(() => ({}));

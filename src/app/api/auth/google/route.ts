@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerEnv } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import {
   AUTH_LOCK_COOKIE,
   SESSION_COOKIE,
-  signSessionUser,
+  sessionCookieOptions,
+  signSessionToken,
 } from "@/lib/authSession";
+import { toPublicSessionUser } from "@/lib/authGuard";
 
 export async function POST(req: Request) {
   try {
@@ -52,10 +53,6 @@ export async function POST(req: Request) {
         ? sanitizePlainText(meta.phone, 20)
         : "03000000000";
 
-    const env = getServerEnv();
-    const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
-    const isConfiguredAdmin = Boolean(adminEmail && email === adminEmail);
-
     const existing = await prisma.user.findUnique({ where: { email } });
 
     const dbUser = existing
@@ -63,7 +60,6 @@ export async function POST(req: Request) {
           where: { id: existing.id },
           data: {
             name: existing.name || safeName,
-            role: isConfiguredAdmin ? "ADMIN" : existing.role,
           },
         })
       : await prisma.user.create({
@@ -71,27 +67,18 @@ export async function POST(req: Request) {
             name: safeName,
             email,
             phone: rawPhone || "03000000000",
-            role: isConfiguredAdmin ? "ADMIN" : "CUSTOMER",
+            role: "CLIENT",
           },
         });
 
-    const sessionUser = {
-      id: dbUser.id,
-      name: dbUser.name,
-      email: dbUser.email,
-      phone: dbUser.phone,
-      role:
-        dbUser.role === "ADMIN" ? ("admin" as const) : ("customer" as const),
-    };
+    const sessionUser = toPublicSessionUser(dbUser);
 
     const res = NextResponse.json({ user: sessionUser });
-    res.cookies.set(SESSION_COOKIE, signSessionUser(sessionUser), {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    res.cookies.set(
+      SESSION_COOKIE,
+      signSessionToken({ userId: dbUser.id, role: dbUser.role }),
+      sessionCookieOptions()
+    );
     res.cookies.delete(AUTH_LOCK_COOKIE);
     return res;
   } catch (error) {

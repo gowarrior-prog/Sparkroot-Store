@@ -2,13 +2,14 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { prisma } from "@/lib/prisma";
-import { getPublicEnv, getServerEnv } from "@/lib/env";
+import { getPublicEnv } from "@/lib/env";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { sanitizeSafeUrl } from "@/lib/security/url";
 import {
   AUTH_LOCK_COOKIE,
   SESSION_COOKIE,
-  signSessionUser,
+  sessionCookieOptions,
+  signSessionToken,
 } from "@/lib/authSession";
 
 export async function GET(request: NextRequest) {
@@ -99,17 +100,12 @@ export async function GET(request: NextRequest) {
         ? sanitizePlainText(meta.phone, 20)
         : "03000000000";
 
-    const env = getServerEnv();
-    const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
-    const isConfiguredAdmin = Boolean(adminEmail && email === adminEmail);
-
     const existing = await prisma.user.findUnique({ where: { email } });
     const dbUser = existing
       ? await prisma.user.update({
           where: { id: existing.id },
           data: {
             name: existing.name || safeName,
-            role: isConfiguredAdmin ? "ADMIN" : existing.role,
           },
         })
       : await prisma.user.create({
@@ -117,18 +113,9 @@ export async function GET(request: NextRequest) {
             name: safeName,
             email,
             phone: rawPhone || "03000000000",
-            role: isConfiguredAdmin ? "ADMIN" : "CUSTOMER",
+            role: "CLIENT",
           },
         });
-
-    const sessionUser = {
-      id: dbUser.id,
-      name: dbUser.name,
-      email: dbUser.email,
-      phone: dbUser.phone,
-      role:
-        dbUser.role === "ADMIN" ? ("admin" as const) : ("customer" as const),
-    };
 
     const targetPath = dbUser.role === "ADMIN" ? "/admin" : safeNext;
     const response = NextResponse.redirect(new URL(targetPath, origin));
@@ -137,13 +124,11 @@ export async function GET(request: NextRequest) {
       response.cookies.set(c.name, c.value, c.options as never);
     }
 
-    response.cookies.set(SESSION_COOKIE, signSessionUser(sessionUser), {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    response.cookies.set(
+      SESSION_COOKIE,
+      signSessionToken({ userId: dbUser.id, role: dbUser.role }),
+      sessionCookieOptions()
+    );
     response.cookies.delete(AUTH_LOCK_COOKIE);
     return response;
   } catch (err) {

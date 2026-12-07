@@ -1,8 +1,14 @@
 import crypto from "crypto";
-import type { User } from "@/types/store";
 
 export const SESSION_COOKIE = "sr_session";
 export const AUTH_LOCK_COOKIE = "sr_auth_lock";
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+
+export interface SessionTokenPayload {
+  userId: string;
+  role: "ADMIN" | "CLIENT";
+  exp: number;
+}
 
 const globalForAuth = globalThis as unknown as {
   ephemeralAuthSecret?: string;
@@ -22,8 +28,26 @@ function getSecret(): string {
   return globalForAuth.ephemeralAuthSecret;
 }
 
-export function signSessionUser(user: User): string {
-  const payload = Buffer.from(JSON.stringify(user), "utf8").toString(
+export function sessionCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  };
+}
+
+export function signSessionToken(input: {
+  userId: string;
+  role: "ADMIN" | "CLIENT";
+}): string {
+  const payloadObj: SessionTokenPayload = {
+    userId: input.userId,
+    role: input.role,
+    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
+  };
+  const payload = Buffer.from(JSON.stringify(payloadObj), "utf8").toString(
     "base64url"
   );
   const sig = crypto
@@ -33,7 +57,9 @@ export function signSessionUser(user: User): string {
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): User | null {
+export function verifySessionToken(
+  token: string | undefined
+): SessionTokenPayload | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -54,9 +80,20 @@ export function verifySessionToken(token: string | undefined): User | null {
   try {
     const parsed = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
-    ) as User;
-    if (!parsed?.id || !parsed?.email) return null;
-    return parsed;
+    ) as Partial<SessionTokenPayload>;
+    if (
+      !parsed?.userId ||
+      (parsed.role !== "ADMIN" && parsed.role !== "CLIENT") ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp < Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+    return {
+      userId: parsed.userId,
+      role: parsed.role,
+      exp: parsed.exp,
+    };
   } catch {
     return null;
   }

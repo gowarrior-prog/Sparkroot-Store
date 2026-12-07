@@ -7,7 +7,7 @@ datasource db {
 }
 
 enum UserRole {
-  CUSTOMER
+  CLIENT
   ADMIN
 }
 
@@ -35,12 +35,14 @@ model User {
   id           String   @id @default(cuid())
   name         String
   email        String   @unique
-  phone        String
+  phone        String   @default("")
   passwordHash String?
-  role         UserRole @default(CUSTOMER)
+  role         UserRole @default(CLIENT)
   orders       Order[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([email])
 }
 
 model Category {

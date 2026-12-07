@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/authGuard";
 import { contactSchema } from "@/lib/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 
 export async function GET() {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const rows = await prisma.contactMessage.findMany({
       orderBy: { createdAt: "desc" },
     });

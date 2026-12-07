@@ -9,10 +9,7 @@ const serverEnvSchema = publicEnvSchema.extend({
   DATABASE_URL: z.string().min(1).optional(),
   DIRECT_URL: z.string().min(1).optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
-  ADMIN_USERNAME: z.string().min(1).optional(),
-  ADMIN_EMAIL: z.string().email().optional(),
-  ADMIN_PASSWORD: z.string().min(1).optional(),
-  ADMIN_PHONE: z.string().min(1).optional(),
+  AUTH_SECRET: z.string().min(1).optional(),
 });
 
 export function getPublicEnv() {
@@ -32,10 +29,7 @@ export function getServerEnv() {
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_URL: process.env.DIRECT_URL,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
-    ADMIN_USERNAME: process.env.ADMIN_USERNAME,
-    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
-    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
-    ADMIN_PHONE: process.env.ADMIN_PHONE,
+    AUTH_SECRET: process.env.AUTH_SECRET,
   });
 }
 

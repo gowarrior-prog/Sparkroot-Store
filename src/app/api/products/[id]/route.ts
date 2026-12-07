@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/authGuard";
 import { PRODUCTS_CACHE_TAG } from "@/lib/productQueries";
 import { productSchema } from "@/lib/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
@@ -23,6 +24,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const { id } = await context.params;
     const body = await req.json();
     const parsed = productSchema.partial().safeParse(body);
@@ -142,6 +146,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const { id } = await context.params;
     await prisma.orderItem.deleteMany({ where: { productId: id } });
     await prisma.product.delete({ where: { id } });

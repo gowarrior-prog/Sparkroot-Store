@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/authGuard";
 import { returnRequestSchema } from "@/lib/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import type { ReturnStatus } from "@prisma/client";
@@ -19,6 +20,9 @@ function mapReturnStatus(s: ReturnStatus) {
 
 export async function GET() {
   try {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     const rows = await prisma.returnRequest.findMany({
       orderBy: { createdAt: "desc" },
     });

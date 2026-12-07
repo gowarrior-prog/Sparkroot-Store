@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getAuthenticatedUser } from "@/lib/authGuard";
 import { checkoutSchema } from "@/lib/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import type { OrderStatus } from "@prisma/client";
@@ -21,7 +22,18 @@ function mapOrderStatus(s: OrderStatus) {
 
 export async function GET() {
   try {
+    const authUser = await getAuthenticatedUser();
+    if (!authUser) {
+      return NextResponse.json({ orders: [] });
+    }
+
     const rows = await prisma.order.findMany({
+      where:
+        authUser.role === "ADMIN"
+          ? undefined
+          : {
+              OR: [{ userId: authUser.id }, { email: authUser.email }],
+            },
       include: { items: true },
       orderBy: { createdAt: "desc" },
     });
@@ -156,7 +168,7 @@ export async function POST(req: Request) {
           name: safeName,
           email: data.email,
           phone: data.phone,
-          role: "CUSTOMER",
+          role: "CLIENT",
         },
       });
       userId = user.id;

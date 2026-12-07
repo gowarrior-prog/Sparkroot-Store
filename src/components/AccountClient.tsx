@@ -11,7 +11,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { formatPKR } from "@/lib/format";
 import { calculateOrderStats } from "@/lib/calculations";
 import { useZodForm } from "@/hooks/useZodForm";
-import { profileSchema, type ProfileInput } from "@/lib/schemas";
+import { profileSchema, changePasswordSchema, type ProfileInput, type ChangePasswordInput } from "@/lib/schemas";
 import { useAuthStore } from "@/store/authStore";
 import { useOrdersStore } from "@/store/ordersStore";
 import { useWishlistStore } from "@/store/wishlistStore";
@@ -42,6 +42,9 @@ export function AccountClient() {
   const [addrLine, setAddrLine] = useState("");
   const [addrPhone, setAddrPhone] = useState("");
   const [addingAddr, setAddingAddr] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwSuccess, setPwSuccess] = useState(false);
+  const [pwSubmitting, setPwSubmitting] = useState(false);
 
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -59,6 +62,44 @@ export function AccountClient() {
       phone: "",
       email: "",
     },
+  });
+
+  const passwordForm = useZodForm<ChangePasswordInput>({
+    schema: changePasswordSchema,
+    initialValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+  });
+
+  const handlePasswordSubmit = passwordForm.handleSubmit(async (data) => {
+    setPwError(null);
+    setPwSuccess(false);
+    setPwSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = (await res.json()) as { updated?: boolean; error?: string };
+      if (!res.ok || !json.updated) {
+        setPwError(json.error ?? "Unable to update password");
+        return;
+      }
+      passwordForm.reset({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+      setPwSuccess(true);
+      showToast("Password updated");
+    } catch {
+      setPwError("Network error while updating password");
+    } finally {
+      setPwSubmitting(false);
+    }
   });
 
   useEffect(() => {
@@ -494,6 +535,122 @@ export function AccountClient() {
                   {saved && (
                     <span role="status" className="text-sm font-semibold text-fg">
                       Saved
+                    </span>
+                  )}
+                </div>
+              </form>
+            )}
+
+            {tab === "details" && (
+              <form
+                onSubmit={handlePasswordSubmit}
+                noValidate
+                className="max-w-[520px] mt-8 pt-8 border-t border-line flex flex-col gap-5"
+              >
+                <div>
+                  <h3 className="text-lg font-bold tracking-tight">
+                    Change password
+                  </h3>
+                  <p className="text-sm text-muted">
+                    Update your account password securely.
+                  </p>
+                </div>
+
+                {pwError && (
+                  <div className="rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+                    {pwError}
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="acc-cur-pw" className="text-sm font-semibold">
+                    Current password
+                  </label>
+                  <input
+                    id="acc-cur-pw"
+                    name="currentPassword"
+                    type="password"
+                    value={passwordForm.values.currentPassword}
+                    onChange={passwordForm.onChange}
+                    onBlur={passwordForm.onBlur}
+                    className={cn(
+                      "w-full h-[52px] rounded-[14px] border-[1.5px] bg-card px-4 text-[15px] text-fg focus:outline-none focus:border-fg",
+                      passwordForm.errors.currentPassword
+                        ? "border-danger"
+                        : "border-line"
+                    )}
+                  />
+                  {passwordForm.errors.currentPassword && (
+                    <span className="text-xs text-danger">
+                      {passwordForm.errors.currentPassword}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="acc-new-pw" className="text-sm font-semibold">
+                    New password
+                  </label>
+                  <input
+                    id="acc-new-pw"
+                    name="newPassword"
+                    type="password"
+                    value={passwordForm.values.newPassword}
+                    onChange={passwordForm.onChange}
+                    onBlur={passwordForm.onBlur}
+                    className={cn(
+                      "w-full h-[52px] rounded-[14px] border-[1.5px] bg-card px-4 text-[15px] text-fg focus:outline-none focus:border-fg",
+                      passwordForm.errors.newPassword
+                        ? "border-danger"
+                        : "border-line"
+                    )}
+                  />
+                  {passwordForm.errors.newPassword && (
+                    <span className="text-xs text-danger">
+                      {passwordForm.errors.newPassword}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="acc-confirm-pw"
+                    className="text-sm font-semibold"
+                  >
+                    Confirm new password
+                  </label>
+                  <input
+                    id="acc-confirm-pw"
+                    name="confirmPassword"
+                    type="password"
+                    value={passwordForm.values.confirmPassword}
+                    onChange={passwordForm.onChange}
+                    onBlur={passwordForm.onBlur}
+                    className={cn(
+                      "w-full h-[52px] rounded-[14px] border-[1.5px] bg-card px-4 text-[15px] text-fg focus:outline-none focus:border-fg",
+                      passwordForm.errors.confirmPassword
+                        ? "border-danger"
+                        : "border-line"
+                    )}
+                  />
+                  {passwordForm.errors.confirmPassword && (
+                    <span className="text-xs text-danger">
+                      {passwordForm.errors.confirmPassword}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-4 pt-1">
+                  <button
+                    type="submit"
+                    disabled={pwSubmitting}
+                    className="h-[52px] px-7 rounded-full bg-accent text-accent-fg text-[15px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+                  >
+                    {pwSubmitting ? "Updating..." : "Update password"}
+                  </button>
+                  {pwSuccess && (
+                    <span role="status" className="text-sm font-semibold text-fg">
+                      Password updated
                     </span>
                   )}
                 </div>

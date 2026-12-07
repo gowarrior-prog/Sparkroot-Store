@@ -37,14 +37,35 @@ export async function proxy(request: NextRequest) {
   const isSettingsApi = pathname === "/api/settings";
   const isApi = pathname.startsWith("/api/");
   const isLoginPage = pathname === "/login";
+  const isSetupPage = pathname === "/setup";
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminApi = pathname.startsWith("/api/admin/");
+  const isClientProtectedRoute =
+    pathname === "/account" || pathname.startsWith("/account/");
 
   const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
   const sessionUser = verifySessionToken(sessionToken);
   const hasSession = Boolean(sessionUser);
   const isAuthLocked = request.cookies.get(AUTH_LOCK_COOKIE)?.value === "1";
 
-  if (isAuthApi || isSettingsApi || isOAuthCallback) {
+  if (isAuthApi || isSettingsApi || isOAuthCallback || isSetupPage) {
+    return NextResponse.next();
+  }
+
+  // Strictly block /api/admin/* for unauthenticated or non-admin users
+  if (isAdminApi) {
+    if (!sessionUser) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
+    if (sessionUser.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Forbidden: Admin access required" },
+        { status: 403 }
+      );
+    }
     return NextResponse.next();
   }
 
@@ -53,14 +74,25 @@ export async function proxy(request: NextRequest) {
     if (!sessionUser) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
-    if (sessionUser.role !== "admin") {
-      return NextResponse.redirect(new URL("/", request.url));
+    if (sessionUser.role !== "ADMIN") {
+      return new NextResponse(
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>403 Forbidden</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#fff;color:#111}@media(prefers-color-scheme:dark){body{background:#000;color:#fff}}.box{text-align:center;padding:24px}a{color:inherit}</style></head><body><div class="box"><h1>403 — Forbidden</h1><p>Admin access is required to view this page.</p><p><a href="/">Return to store</a></p></div></body></html>`,
+        {
+          status: 403,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }
+      );
     }
     return NextResponse.next();
   }
 
+  // Protect client dashboard routes
+  if (isClientProtectedRoute && !sessionUser) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   // Global Admin-controlled 404 / Blank Mode for ALL non-admin users (including /login)
-  if (sessionUser?.role !== "admin") {
+  if (sessionUser?.role !== "ADMIN") {
     const siteBlank = await getSiteBlankStatus();
     if (siteBlank) {
       if (isApi) {
