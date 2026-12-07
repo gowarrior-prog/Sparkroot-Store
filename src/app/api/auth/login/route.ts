@@ -36,8 +36,11 @@ export async function POST(req: Request) {
       where: {
         role: "ADMIN",
         OR: [
-          { email: identifier },
-          ...(adminEmail ? [{ email: adminEmail }] : []),
+          { email: { equals: identifier, mode: "insensitive" } },
+          { name: { equals: identifier, mode: "insensitive" } },
+          ...(adminEmail
+            ? [{ email: { equals: adminEmail, mode: "insensitive" as const } }]
+            : []),
         ],
       },
     });
@@ -47,7 +50,7 @@ export async function POST(req: Request) {
       Boolean(adminUsername && identifier === adminUsername) ||
       Boolean(
         existingAdminByEmail &&
-          (existingAdminByEmail.email.toLowerCase() === identifier ||
+          (existingAdminByEmail.email.trim().toLowerCase() === identifier ||
             existingAdminByEmail.name.trim().toLowerCase() === identifier)
       );
 
@@ -60,9 +63,14 @@ export async function POST(req: Request) {
         );
       }
 
-      const isValid = existingAdminByEmail?.passwordHash
-        ? verifyPassword(password, existingAdminByEmail.passwordHash)
-        : Boolean(adminPassword && safeSecretEqual(password, adminPassword));
+      const matchesDbHash = Boolean(
+        existingAdminByEmail?.passwordHash &&
+          verifyPassword(password, existingAdminByEmail.passwordHash)
+      );
+      const matchesEnvPass = Boolean(
+        adminPassword && safeSecretEqual(password, adminPassword)
+      );
+      const isValid = matchesDbHash || matchesEnvPass;
 
       if (!isValid) {
         return NextResponse.json(
@@ -72,7 +80,7 @@ export async function POST(req: Request) {
       }
 
       const dbAdmin = existingAdminByEmail
-        ? existingAdminByEmail.passwordHash
+        ? matchesDbHash && existingAdminByEmail.passwordHash
           ? existingAdminByEmail
           : await prisma.user.update({
               where: { id: existingAdminByEmail.id },

@@ -29,9 +29,16 @@ export async function POST(req: Request) {
     const env = getServerEnv();
     const adminEmail = env.ADMIN_EMAIL?.trim().toLowerCase();
     const adminUsername = env.ADMIN_USERNAME?.trim().toLowerCase();
+    const dbAdmin = await prisma.user.findFirst({
+      where: { role: "ADMIN" },
+      select: { email: true, name: true },
+    });
     if (
       (adminEmail && email === adminEmail) ||
-      (adminUsername && name.toLowerCase() === adminUsername)
+      (adminUsername && name.toLowerCase() === adminUsername) ||
+      (dbAdmin &&
+        (email === dbAdmin.email.trim().toLowerCase() ||
+          name.toLowerCase() === dbAdmin.name.trim().toLowerCase()))
     ) {
       return NextResponse.json(
         { error: "This email or username is reserved." },
