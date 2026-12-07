@@ -70,6 +70,16 @@ export function Footer() {
                     About us
                   </Link>
                 </li>
+                <li>
+                  <Link href="/privacy-policy" className="hover:text-muted transition-colors">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="hover:text-muted transition-colors">
+                    Terms of Service
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -139,7 +149,18 @@ export function Footer() {
         </div>
 
         <div className="mt-12 pt-6 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
-          <p>© 2026 SparkRoot, Everything Store. All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1">
+            <p>© 2026 SparkRoot, Everything Store. All rights reserved.</p>
+            <div className="flex items-center gap-3">
+              <Link href="/privacy-policy" className="hover:text-fg transition-colors">
+                Privacy Policy
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link href="/terms" className="hover:text-fg transition-colors">
+                Terms of Service
+              </Link>
+            </div>
+          </div>
           <p className="inline-flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-yellow" aria-hidden="true" />
             <span>Cash on delivery available</span>
