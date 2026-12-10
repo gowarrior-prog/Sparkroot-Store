@@ -3,13 +3,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   Banknote,
-  Heart,
   Minus,
   Plus,
   RotateCcw,
+  ShoppingBag,
   Truck,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -20,7 +20,6 @@ import { formatPKR } from "@/lib/format";
 import { PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
 import { useAdminStore } from "@/store/adminStore";
 import { useCartStore } from "@/store/cartStore";
-import { useWishlistStore } from "@/store/wishlistStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useToastStore } from "@/store/toastStore";
 import type { Product } from "@/types/store";
@@ -63,10 +62,9 @@ export function ProductDetailClient({
   initialRelated = [],
 }: ProductDetailClientProps) {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const products = useAdminStore((s) => s.products);
   const addItem = useCartStore((s) => s.addItem);
-  const toggleWishlist = useWishlistStore((s) => s.toggleItem);
-  const wishlistItems = useWishlistStore((s) => s.items);
   const theme = useThemeStore((s) => s.theme);
   const showToast = useToastStore((s) => s.showToast);
 
@@ -109,7 +107,6 @@ export function ProductDetailClient({
   if (!product) return null;
 
   const isDark = mounted && theme === "sparkroot-dark";
-  const wishlisted = mounted && wishlistItems.includes(product.id);
   const productImages = product.images ?? [];
   const productColors =
     product.colors && product.colors.length > 0
@@ -136,13 +133,13 @@ export function ProductDetailClient({
     showToast(`${product.name} (${qty}) added to cart`);
   };
 
-  const handleWishlist = () => {
-    const added = toggleWishlist(product.id);
-    showToast(
-      added
-        ? `Saved ${product.name} to wishlist`
-        : `Removed ${product.name} from wishlist`
-    );
+  const handleBuyNow = () => {
+    if (product.stock <= 0) {
+      showToast(`${product.name} is out of stock`, "danger");
+      return;
+    }
+    addItem(product.id, qty, product.stock);
+    router.push("/checkout");
   };
 
   const accordionItems = [
@@ -340,7 +337,7 @@ export function ProductDetailClient({
                 </div>
               </div>
 
-              {/* Qty + Add to Cart + Wishlist */}
+              {/* Qty + Buy Now + Add to Cart Icon */}
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1 h-14 px-1.5 rounded-full border-[1.5px] border-line bg-card">
                   <button
@@ -374,28 +371,24 @@ export function ProductDetailClient({
 
                 <button
                   type="button"
-                  onClick={handleAddToCart}
+                  onClick={handleBuyNow}
                   disabled={product.stock <= 0}
-                  className="flex-1 min-w-[220px] h-14 px-7 rounded-full bg-accent text-accent-fg text-base font-semibold tabular-nums transition-all duration-150 hover:opacity-90 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 min-w-[200px] h-14 px-7 rounded-full bg-accent text-accent-fg text-base font-semibold tabular-nums transition-all duration-150 hover:opacity-90 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {product.stock <= 0
                     ? "Out of stock"
-                    : `Add to cart · ${formatPKR(product.price * qty)}`}
+                    : `Buy now · ${formatPKR(product.price * qty)}`}
                 </button>
 
                 <button
                   type="button"
-                  onClick={handleWishlist}
-                  aria-label="Save to wishlist"
-                  aria-pressed={wishlisted}
-                  className="h-14 w-14 rounded-full border-[1.5px] border-line bg-card text-fg grid place-items-center hover:bg-tile transition-colors cursor-pointer"
+                  onClick={handleAddToCart}
+                  disabled={product.stock <= 0}
+                  aria-label="Add to cart"
+                  title="Add to cart"
+                  className="h-14 w-14 rounded-full border-[1.5px] border-line bg-card text-fg grid place-items-center hover:bg-tile transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                 >
-                  <Heart
-                    className={cn(
-                      "h-5 w-5",
-                      wishlisted ? "fill-fg text-fg" : "text-fg"
-                    )}
-                  />
+                  <ShoppingBag className="h-5 w-5" />
                 </button>
               </div>
 
