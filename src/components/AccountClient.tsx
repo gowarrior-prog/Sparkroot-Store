@@ -18,6 +18,13 @@ import { useWishlistStore } from "@/store/wishlistStore";
 import { useAdminStore } from "@/store/adminStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
+import type { User } from "@/types/store";
+import type { SavedAddress } from "@/app/api/auth/addresses/route";
+
+interface AccountClientProps {
+  initialUser?: User;
+  initialAddresses?: SavedAddress[];
+}
 
 type AccountTab = "overview" | "orders" | "addresses" | "wishlist" | "details";
 
@@ -29,25 +36,30 @@ const TABS: Array<{ key: AccountTab; label: string }> = [
   { key: "details", label: "My details" },
 ];
 
-export function AccountClient() {
+export function AccountClient({
+  initialUser,
+  initialAddresses = [],
+}: AccountClientProps) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [tab, setTab] = useState<AccountTab>("overview");
   const [saved, setSaved] = useState(false);
-  const [addresses, setAddresses] = useState<
-    Array<{ id: string; label: string; line: string; phone: string }>
-  >([]);
+  const [addresses, setAddresses] = useState<SavedAddress[]>(initialAddresses);
   const [addrLabel, setAddrLabel] = useState("Home");
   const [addrLine, setAddrLine] = useState("");
   const [addrPhone, setAddrPhone] = useState("");
   const [addingAddr, setAddingAddr] = useState(false);
+  const [savingAddr, setSavingAddr] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwSuccess, setPwSuccess] = useState(false);
   const [pwSubmitting, setPwSubmitting] = useState(false);
 
-  const user = useAuthStore((s) => s.user);
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const storeUser = useAuthStore((s) => s.user);
+  const user = storeUser ?? initialUser ?? null;
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated) || Boolean(initialUser);
+  const authChecked = useAuthStore((s) => s.authChecked);
+  const login = useAuthStore((s) => s.login);
   const updateProfile = useAuthStore((s) => s.updateProfile);
   const logout = useAuthStore((s) => s.logout);
   const orders = useOrdersStore((s) => s.orders);
@@ -104,20 +116,23 @@ export function AccountClient() {
 
   useEffect(() => {
     setMounted(true);
+    if (initialUser && !useAuthStore.getState().isAuthenticated) {
+      login(initialUser);
+    }
     if (typeof window !== "undefined" && window.location.hash === "#wishlist") {
       router.replace("/wishlist");
       return;
     }
-  }, [router]);
+  }, [initialUser, login, router]);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || !authChecked) return;
     if (!isAuthenticated) {
       router.replace("/login");
     } else if (user?.role === "admin") {
       router.replace("/admin");
     }
-  }, [isAuthenticated, mounted, router, user?.role]);
+  }, [authChecked, isAuthenticated, mounted, router, user?.role]);
 
   useEffect(() => {
     if (user) {
@@ -315,22 +330,43 @@ export function AccountClient() {
 
                 {addingAddr && (
                   <form
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
-                      if (!addrLine.trim() || !addrPhone.trim()) return;
-                      setAddresses((prev) => [
-                        ...prev,
-                        {
-                          id: `addr-${Date.now()}`,
-                          label: addrLabel.trim() || "Home",
-                          line: addrLine.trim(),
-                          phone: addrPhone.trim(),
-                        },
-                      ]);
-                      setAddrLine("");
-                      setAddrPhone("");
-                      setAddingAddr(false);
-                      showToast("Address added");
+                      if (!addrLine.trim() || !addrPhone.trim() || savingAddr) {
+                        return;
+                      }
+                      setSavingAddr(true);
+                      try {
+                        const res = await fetch("/api/auth/addresses", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            label: addrLabel.trim() || "Home",
+                            line: addrLine.trim(),
+                            phone: addrPhone.trim(),
+                          }),
+                        });
+                        const json = (await res.json()) as {
+                          addresses?: SavedAddress[];
+                          error?: string;
+                        };
+                        if (!res.ok || !json.addresses) {
+                          showToast(
+                            json.error ?? "Failed to save address",
+                            "danger"
+                          );
+                          return;
+                        }
+                        setAddresses(json.addresses);
+                        setAddrLine("");
+                        setAddrPhone("");
+                        setAddingAddr(false);
+                        showToast("Address saved");
+                      } catch {
+                        showToast("Failed to save address", "danger");
+                      } finally {
+                        setSavingAddr(false);
+                      }
                     }}
                     className="p-5 rounded-[22px] bg-tile space-y-3"
                   >
@@ -386,11 +422,29 @@ export function AccountClient() {
                           </span>
                           <button
                             type="button"
-                            onClick={() =>
-                              setAddresses((prev) =>
-                                prev.filter((a) => a.id !== addr.id)
-                              )
-                            }
+                            onClick={async () => {
+                              try {
+                                const res = await fetch(
+                                  `/api/auth/addresses?id=${encodeURIComponent(addr.id)}`,
+                                  { method: "DELETE" }
+                                );
+                                const json = (await res.json()) as {
+                                  addresses?: SavedAddress[];
+                                  error?: string;
+                                };
+                                if (!res.ok || !json.addresses) {
+                                  showToast(
+                                    json.error ?? "Failed to remove address",
+                                    "danger"
+                                  );
+                                  return;
+                                }
+                                setAddresses(json.addresses);
+                                showToast("Address removed");
+                              } catch {
+                                showToast("Failed to remove address", "danger");
+                              }
+                            }}
                             className="text-xs text-danger hover:underline cursor-pointer"
                           >
                             Remove

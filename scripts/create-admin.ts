@@ -1,11 +1,9 @@
 import "dotenv/config";
 import readline from "node:readline";
-import bcrypt from "bcryptjs";
+import argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-
-const BCRYPT_ROUNDS = 12;
 
 function createPrismaClient() {
   const connectionString =
@@ -124,7 +122,12 @@ async function main() {
       return;
     }
 
-    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const passwordHash = await argon2.hash(password, {
+      type: argon2.argon2id,
+      memoryCost: 65536,
+      timeCost: 3,
+      parallelism: 4,
+    });
 
     const existingByEmail = await prisma.user.findUnique({
       where: { email },

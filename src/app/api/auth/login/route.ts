@@ -51,8 +51,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Transparently upgrade legacy scrypt hashes to bcryptjs (12 rounds)
-    if (!dbUser.passwordHash.startsWith("$2")) {
+    // Transparently upgrade legacy bcrypt/scrypt hashes to argon2id
+    if (!dbUser.passwordHash.startsWith("$argon2id$")) {
       const upgradedHash = await hashPassword(password);
       await prisma.user.update({
         where: { id: dbUser.id },

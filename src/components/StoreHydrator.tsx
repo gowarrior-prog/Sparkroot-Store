@@ -12,6 +12,7 @@ export function StoreHydrator() {
   const fetchStorefrontMeta = useAdminStore((s) => s.fetchStorefrontMeta);
   const fetchOrders = useOrdersStore((s) => s.fetchOrders);
   const login = useAuthStore((s) => s.login);
+  const setAuthChecked = useAuthStore((s) => s.setAuthChecked);
 
   useEffect(() => {
     try {
@@ -26,9 +27,13 @@ export function StoreHydrator() {
       .then((json: { user?: User | null } | null) => {
         if (json?.user) {
           login(json.user);
+        } else {
+          setAuthChecked(true);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setAuthChecked(true);
+      });
 
     if (!useAdminStore.getState().hasHydratedCatalog) {
       void fetchProducts();
@@ -36,7 +41,14 @@ export function StoreHydrator() {
     }
     void fetchStorefrontMeta();
     void fetchOrders();
-  }, [fetchCategories, fetchOrders, fetchProducts, fetchStorefrontMeta, login]);
+  }, [
+    fetchCategories,
+    fetchOrders,
+    fetchProducts,
+    fetchStorefrontMeta,
+    login,
+    setAuthChecked,
+  ]);
 
   return null;
 }
