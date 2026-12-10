@@ -138,8 +138,9 @@ export function ProductDetailClient({
       showToast(`${product.name} is out of stock`, "danger");
       return;
     }
-    addItem(product.id, qty, product.stock);
-    router.push("/checkout");
+    router.push(
+      `/checkout?buyNow=${encodeURIComponent(product.id)}&qty=${qty}`
+    );
   };
 
   const accordionItems = [

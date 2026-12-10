@@ -18,20 +18,12 @@ import { useOrdersStore } from "@/store/ordersStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
-
-const CITIES = [
-  "Islamabad",
-  "Rawalpindi",
-  "Lahore",
-  "Karachi",
-  "Faisalabad",
-  "Peshawar",
-  "Multan",
-];
+import type { CartItem } from "@/types/store";
 
 export function CheckoutClient() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const [buyNowItem, setBuyNowItem] = useState<CartItem | null>(null);
 
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -46,6 +38,15 @@ export function CheckoutClient() {
 
   useEffect(() => {
     setMounted(true);
+    const params = new URLSearchParams(window.location.search);
+    const buyNowId = params.get("buyNow");
+    const qtyRaw = Number(params.get("qty") || "1");
+    if (buyNowId) {
+      setBuyNowItem({
+        productId: buyNowId,
+        quantity: Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.floor(qtyRaw) : 1,
+      });
+    }
   }, []);
 
   const form = useZodForm<CheckoutInput>({
@@ -54,24 +55,29 @@ export function CheckoutClient() {
       fullName: "",
       phone: "",
       email: "",
-      city: "Lahore",
+      city: "",
       address: "",
       notes: "",
       paymentMethod: "COD",
     },
   });
 
+  const checkoutItems = useMemo(
+    () => (buyNowItem ? [buyNowItem] : items),
+    [buyNowItem, items]
+  );
+
   const { lines, subtotal, deliveryFee, total } = useMemo(
     () =>
       mounted
-        ? calculateCartTotals(items, products, settings)
+        ? calculateCartTotals(checkoutItems, products, settings)
         : {
           lines: [],
           subtotal: 0,
           deliveryFee: 0,
           total: 0,
         },
-    [items, mounted, products, settings]
+    [checkoutItems, mounted, products, settings]
   );
 
   const onSubmit = form.handleSubmit(async (data) => {
@@ -111,7 +117,9 @@ export function CheckoutClient() {
       }
 
       addOrder(json.order);
-      clearCart();
+      if (!buyNowItem) {
+        clearCart();
+      }
       showToast(`Order ${json.order.id} placed!`);
       router.push(`/success?order=${json.order.id}`);
     } catch {
@@ -292,20 +300,16 @@ export function CheckoutClient() {
                       <label htmlFor="city" className="text-sm font-semibold">
                         City
                       </label>
-                      <select
+                      <input
                         id="city"
                         name="city"
+                        type="text"
+                        placeholder="Enter your city"
                         value={form.values.city}
                         onChange={form.onChange}
                         onBlur={form.onBlur}
                         className={inputClass(Boolean(form.errors.city))}
-                      >
-                        {CITIES.map((city) => (
-                          <option key={city} value={city}>
-                            {city}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       {form.errors.city && (
                         <span className="text-xs text-danger">
                           {form.errors.city}
