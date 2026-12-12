@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   Check,
@@ -18,6 +19,7 @@ import { contactSchema, type ContactInput } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
+import type { UserMessageItem } from "@/components/MessagesClient";
 
 const CHANNELS = [
   {
@@ -62,9 +64,27 @@ const FAQS = [
 export function ContactClient() {
   const [sent, setSent] = useState(false);
   const [openFaq, setOpenFaq] = useState<number>(0);
+  const [myMessages, setMyMessages] = useState<UserMessageItem[]>([]);
 
   const addMessage = useAdminStore((s) => s.addMessage);
   const showToast = useToastStore((s) => s.showToast);
+
+  const loadMyMessages = useCallback(async () => {
+    try {
+      const res = await fetch("/api/messages/my", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { messages?: UserMessageItem[] };
+      if (Array.isArray(json.messages)) {
+        setMyMessages(json.messages);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMyMessages();
+  }, [loadMyMessages]);
 
   const form = useZodForm<ContactInput>({
     schema: contactSchema,
@@ -76,7 +96,7 @@ export function ContactClient() {
     },
   });
 
-  const handleSubmit = form.handleSubmit((data) => {
+  const handleSubmit = form.handleSubmit(async (data) => {
     addMessage({
       id: `msg-${Date.now()}`,
       name: data.name,
@@ -90,11 +110,16 @@ export function ContactClient() {
     showToast("Message sent to SparkRoot");
     form.reset();
 
-    void fetch("/api/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }).catch(() => {});
+    try {
+      await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      await loadMyMessages();
+    } catch {
+      // Ignore network errors
+    }
   });
 
   const inputClass = (hasError?: boolean) =>
@@ -280,6 +305,49 @@ export function ContactClient() {
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
+            )}
+
+            {myMessages.length > 0 && (
+              <div className="mt-4 rounded-[24px] border border-line bg-card p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-heading text-lg font-bold text-fg">
+                    Your messages & replies
+                  </h3>
+                  <Link
+                    href="/messages"
+                    className="text-xs font-semibold text-fg underline underline-offset-4 hover:text-muted"
+                  >
+                    View all
+                  </Link>
+                </div>
+                <div className="space-y-3">
+                  {myMessages.slice(0, 3).map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-2xl border border-line bg-bg p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-fg">
+                          {m.fromAdmin ? "From SparkRoot Admin · " : ""}
+                          {m.subject}
+                        </span>
+                        <span className="text-[11px] text-muted">
+                          {m.replyText ? "Replied" : m.status}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted">{m.message}</p>
+                      {m.replyText && (
+                        <div className="rounded-xl bg-tile p-3 text-sm text-fg">
+                          <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+                            Admin reply
+                          </span>
+                          {m.replyText}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
 

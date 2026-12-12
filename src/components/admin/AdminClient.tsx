@@ -94,6 +94,10 @@ export function AdminClient() {
   const [tab, setTab] = useState<AdminTab>("dashboard");
   const [search, setSearch] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
+  const [msgTargetId, setMsgTargetId] = useState<string | null>(null);
+  const [msgSubject, setMsgSubject] = useState("Update from SparkRoot");
+  const [msgBody, setMsgBody] = useState("");
+  const [sendingDirectMsg, setSendingDirectMsg] = useState(false);
   const [liveCustomerPages, setLiveCustomerPages] = useState<
     Record<string, string>
   >({});
@@ -1747,40 +1751,124 @@ export function AdminClient() {
               .map((u) => {
                 const livePath = liveCustomerPages[u.id];
                 const isLive = Boolean(livePath);
+                const isMsgOpen = msgTargetId === u.id;
                 return (
                   <div
                     key={u.id}
-                    className="flex flex-wrap items-center gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
+                    className="p-4 sm:px-5 rounded-[20px] bg-card border border-line space-y-3"
                   >
-                    <span className="relative w-11 h-11 rounded-full bg-tile grid place-items-center font-bold text-fg">
-                      {u.name[0]}
-                      {isLive && (
-                        <span
-                          aria-label="Online now"
-                          className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-card"
-                        />
-                      )}
-                    </span>
-                    <div className="flex-[2_1_180px] min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-base text-fg">{u.name}</p>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="relative w-11 h-11 rounded-full bg-tile grid place-items-center font-bold text-fg">
+                        {u.name[0]}
                         {isLive && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span>Live · {livePath}</span>
-                          </span>
+                          <span
+                            aria-label="Online now"
+                            className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-card"
+                          />
                         )}
+                      </span>
+                      <div className="flex-[2_1_180px] min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-base text-fg">{u.name}</p>
+                          {isLive && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              <span>Live · {livePath}</span>
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted">
+                          {u.phone} · {u.email}
+                        </p>
                       </div>
-                      <p className="text-sm text-muted">
-                        {u.phone} · {u.email}
-                      </p>
+                      <span className="text-sm text-muted">
+                        {u.ordersCount} orders
+                      </span>
+                      <span className="text-[15px] font-semibold tabular-nums">
+                        {formatPKR(u.totalSpent)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isMsgOpen) {
+                            setMsgTargetId(null);
+                          } else {
+                            setMsgTargetId(u.id);
+                            setMsgSubject("Update from SparkRoot");
+                            setMsgBody("");
+                          }
+                        }}
+                        className="h-9 px-4 rounded-full border border-line text-xs font-semibold text-fg hover:bg-tile transition-colors cursor-pointer"
+                      >
+                        {isMsgOpen ? "Close" : "Message"}
+                      </button>
                     </div>
-                    <span className="text-sm text-muted">
-                      {u.ordersCount} orders
-                    </span>
-                    <span className="text-[15px] font-semibold tabular-nums">
-                      {formatPKR(u.totalSpent)}
-                    </span>
+
+                    {isMsgOpen && (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!msgSubject.trim() || !msgBody.trim() || sendingDirectMsg) {
+                            return;
+                          }
+                          setSendingDirectMsg(true);
+                          try {
+                            const res = await fetch("/api/messages/admin", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                userId: u.id,
+                                subject: msgSubject.trim(),
+                                message: msgBody.trim(),
+                              }),
+                            });
+                            const json = (await res.json()) as { error?: string };
+                            if (!res.ok) {
+                              showToast(
+                                json.error ?? "Failed to send message",
+                                "danger"
+                              );
+                              return;
+                            }
+                            showToast(`Message sent to ${u.name}`);
+                            setMsgTargetId(null);
+                            setMsgBody("");
+                            void fetchAdminInbox();
+                          } catch {
+                            showToast("Failed to send message", "danger");
+                          } finally {
+                            setSendingDirectMsg(false);
+                          }
+                        }}
+                        className="rounded-2xl bg-tile p-4 space-y-2.5"
+                      >
+                        <input
+                          type="text"
+                          value={msgSubject}
+                          onChange={(e) => setMsgSubject(e.target.value)}
+                          placeholder="Subject"
+                          required
+                          className="w-full h-10 rounded-xl border border-line bg-card px-3 text-sm text-fg"
+                        />
+                        <textarea
+                          value={msgBody}
+                          onChange={(e) => setMsgBody(e.target.value)}
+                          placeholder={`Write a message to ${u.name}...`}
+                          required
+                          rows={2}
+                          className="w-full rounded-xl border border-line bg-card p-3 text-sm text-fg resize-y"
+                        />
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={sendingDirectMsg}
+                            className="h-9 px-5 rounded-full bg-accent text-accent-fg text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                          >
+                            {sendingDirectMsg ? "Sending..." : "Send message"}
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 );
               })}

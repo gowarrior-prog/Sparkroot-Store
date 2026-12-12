@@ -131,15 +131,21 @@ model Coupon {
 }
 
 model ContactMessage {
-  id        String        @id @default(cuid())
-  name      String
-  email     String
-  subject   String
-  message   String
-  replyText String?
-  repliedAt DateTime?
-  status    MessageStatus @default(UNREAD)
-  createdAt DateTime      @default(now())
+  id             String        @id @default(cuid())
+  userId         String?
+  guestTokenHash String?
+  fromAdmin      Boolean       @default(false)
+  name           String
+  email          String
+  subject        String
+  message        String
+  replyText      String?
+  repliedAt      DateTime?
+  status         MessageStatus @default(UNREAD)
+  createdAt      DateTime      @default(now())
+
+  @@index([userId])
+  @@index([guestTokenHash])
 }
 
 model ReturnRequest {

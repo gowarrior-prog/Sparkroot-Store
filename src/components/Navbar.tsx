@@ -459,6 +459,13 @@ export function Navbar({
                     My orders
                   </Link>
                   <Link
+                    href="/messages"
+                    onClick={() => setAccountOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-sm font-medium text-fg hover:bg-tile transition-colors"
+                  >
+                    Messages
+                  </Link>
+                  <Link
                     href="/returns"
                     onClick={() => setAccountOpen(false)}
                     className="block px-3 py-2 rounded-xl text-sm font-medium text-fg hover:bg-tile transition-colors"
