@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/authGuard";
+import { requireAuth } from "@/lib/authGuard";
 import type { OrderStatus } from "@prisma/client";
 
 const STATUS_MAP: Record<string, OrderStatus> = {
@@ -16,7 +16,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAdmin();
+    const auth = await requireAuth();
     if (auth.response) return auth.response;
 
     const { id } = await context.params;
@@ -32,6 +32,28 @@ export async function PATCH(
     });
     if (!existing) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    if (auth.user.role !== "ADMIN") {
+      const ownsOrder =
+        existing.userId === auth.user.id ||
+        Boolean(
+          existing.email &&
+            existing.email.trim().toLowerCase() ===
+              auth.user.email.trim().toLowerCase()
+        );
+      if (!ownsOrder || mapped !== "CANCELLED") {
+        return NextResponse.json(
+          { error: "Forbidden: Admin access required" },
+          { status: 403 }
+        );
+      }
+      if (existing.status !== "PENDING") {
+        return NextResponse.json(
+          { error: "Do not cancel order yet" },
+          { status: 409 }
+        );
+      }
     }
 
     const updated = await prisma.$transaction(async (tx) => {

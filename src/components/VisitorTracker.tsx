@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
+import { useAuthStore } from "@/store/authStore";
 
 const VISITOR_STORAGE_KEY = "sparkroot-visitor-id";
 
@@ -26,11 +27,14 @@ function getOrCreateVisitorId(): string {
 
 export function VisitorTracker() {
   const pathname = usePathname() || "/";
+  const userId = useAuthStore((s) => s.user?.id ?? null);
   const isAdminRoute = pathname.startsWith("/admin");
   const channelRef = useRef<RealtimeChannel | null>(null);
   const subscribedRef = useRef(false);
   const latestPathRef = useRef(pathname);
+  const latestUserIdRef = useRef(userId);
   latestPathRef.current = pathname;
+  latestUserIdRef.current = userId;
 
   useEffect(() => {
     if (isAdminRoute) {
@@ -61,6 +65,7 @@ export function VisitorTracker() {
         subscribedRef.current = true;
         await channel.track({
           pathname: latestPathRef.current,
+          userId: latestUserIdRef.current,
           online_at: new Date().toISOString(),
         });
       }
@@ -79,9 +84,10 @@ export function VisitorTracker() {
     if (isAdminRoute || !subscribedRef.current || !channelRef.current) return;
     void channelRef.current.track({
       pathname,
+      userId,
       online_at: new Date().toISOString(),
     });
-  }, [isAdminRoute, pathname]);
+  }, [isAdminRoute, pathname, userId]);
 
   return null;
 }

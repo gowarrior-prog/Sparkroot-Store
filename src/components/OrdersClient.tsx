@@ -277,8 +277,7 @@ export function OrdersClient() {
                       >
                         Need help?
                       </Link>
-                      {(order.status === "Pending" ||
-                        order.status === "Confirmed") && (
+                      {order.status === "Pending" && (
                         <button
                           type="button"
                           onClick={() => setCancelTargetId(order.id)}
@@ -286,6 +285,12 @@ export function OrdersClient() {
                         >
                           Cancel order
                         </button>
+                      )}
+                      {(order.status === "Confirmed" ||
+                        order.status === "Dispatched") && (
+                        <span className="inline-flex items-center h-11 px-4 rounded-full border border-line bg-tile text-xs sm:text-sm font-medium text-muted">
+                          Do not cancel order yet
+                        </span>
                       )}
                     </div>
                   </article>

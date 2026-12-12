@@ -48,6 +48,7 @@ import { useOrdersStore } from "@/store/ordersStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
+import { createSupabaseBrowserClient } from "@/lib/supabase";
 import type { Order, Product } from "@/types/store";
 
 type AdminTab =
@@ -93,6 +94,9 @@ export function AdminClient() {
   const [tab, setTab] = useState<AdminTab>("dashboard");
   const [search, setSearch] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
+  const [liveCustomerPages, setLiveCustomerPages] = useState<
+    Record<string, string>
+  >({});
   const [returnSearch, setReturnSearch] = useState("");
   const [messageSearch, setMessageSearch] = useState("");
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -147,6 +151,58 @@ export function AdminClient() {
     updateReturnStatus,
     updateSettings,
   } = useAdminStore();
+
+  useEffect(() => {
+    if (tab !== "customers") return;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let cancelled = false;
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      const channel = supabase.channel("online-users");
+      activeChannel = channel;
+
+      const syncPresence = () => {
+        if (cancelled) return;
+        const state = channel.presenceState<{
+          pathname?: string;
+          userId?: string | null;
+        }>();
+        const nextMap: Record<string, string> = {};
+        for (const metas of Object.values(state)) {
+          const latest = metas[metas.length - 1];
+          if (typeof latest?.userId === "string" && latest.userId.length > 0) {
+            nextMap[latest.userId] =
+              typeof latest.pathname === "string" && latest.pathname.length > 0
+                ? latest.pathname
+                : "/";
+          }
+        }
+        setLiveCustomerPages(nextMap);
+      };
+
+      channel
+        .on("presence", { event: "sync" }, syncPresence)
+        .on("presence", { event: "join" }, syncPresence)
+        .on("presence", { event: "leave" }, syncPresence)
+        .subscribe((status) => {
+          if (!cancelled && status === "SUBSCRIBED") {
+            syncPresence();
+          }
+        });
+    }, 100);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (activeChannel) {
+        void activeChannel.unsubscribe();
+      }
+    };
+  }, [tab]);
 
   useEffect(() => {
     setMounted(true);
@@ -1657,14 +1713,23 @@ export function AdminClient() {
         {/* 5. CUSTOMERS */}
         {tab === "customers" && (
           <div className="space-y-4 animate-fade-up">
-            <input
-              type="search"
-              value={customerSearch}
-              onChange={(e) => setCustomerSearch(e.target.value)}
-              placeholder="Search customers by name, email, or phone"
-              className="h-12 w-full sm:w-96 rounded-[14px] border-[1.5px] border-line bg-card px-4 text-sm text-fg focus:outline-none focus:border-fg"
-            />
-            {customers
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <input
+                type="search"
+                value={customerSearch}
+                onChange={(e) => setCustomerSearch(e.target.value)}
+                placeholder="Search customers by name, email, or phone"
+                className="h-12 w-full sm:w-96 rounded-[14px] border-[1.5px] border-line bg-card px-4 text-sm text-fg focus:outline-none focus:border-fg"
+              />
+              <span className="inline-flex items-center gap-2 h-10 px-4 rounded-full border border-line bg-card text-xs font-semibold text-fg">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>
+                  Live now:{" "}
+                  {customers.filter((u) => Boolean(liveCustomerPages[u.id])).length}
+                </span>
+              </span>
+            </div>
+            {[...customers]
               .filter((u) => {
                 const q = customerSearch.trim().toLowerCase();
                 if (!q) return true;
@@ -1674,28 +1739,51 @@ export function AdminClient() {
                   u.phone.toLowerCase().includes(q)
                 );
               })
-              .map((u) => (
-                <div
-                  key={u.id}
-                  className="flex flex-wrap items-center gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
-                >
-                  <span className="w-11 h-11 rounded-full bg-tile grid place-items-center font-bold text-fg">
-                    {u.name[0]}
-                  </span>
-                  <div className="flex-[2_1_180px] min-w-0">
-                    <p className="font-semibold text-base text-fg">{u.name}</p>
-                    <p className="text-sm text-muted">
-                      {u.phone} · {u.email}
-                    </p>
+              .sort(
+                (a, b) =>
+                  Number(Boolean(liveCustomerPages[b.id])) -
+                  Number(Boolean(liveCustomerPages[a.id]))
+              )
+              .map((u) => {
+                const livePath = liveCustomerPages[u.id];
+                const isLive = Boolean(livePath);
+                return (
+                  <div
+                    key={u.id}
+                    className="flex flex-wrap items-center gap-4 p-4 sm:px-5 rounded-[20px] bg-card border border-line"
+                  >
+                    <span className="relative w-11 h-11 rounded-full bg-tile grid place-items-center font-bold text-fg">
+                      {u.name[0]}
+                      {isLive && (
+                        <span
+                          aria-label="Online now"
+                          className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-card"
+                        />
+                      )}
+                    </span>
+                    <div className="flex-[2_1_180px] min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-base text-fg">{u.name}</p>
+                        {isLive && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <span>Live · {livePath}</span>
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted">
+                        {u.phone} · {u.email}
+                      </p>
+                    </div>
+                    <span className="text-sm text-muted">
+                      {u.ordersCount} orders
+                    </span>
+                    <span className="text-[15px] font-semibold tabular-nums">
+                      {formatPKR(u.totalSpent)}
+                    </span>
                   </div>
-                  <span className="text-sm text-muted">
-                    {u.ordersCount} orders
-                  </span>
-                  <span className="text-[15px] font-semibold tabular-nums">
-                    {formatPKR(u.totalSpent)}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
           </div>
         )}
 
