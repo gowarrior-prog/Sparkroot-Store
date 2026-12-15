@@ -69,24 +69,11 @@ const ORDER_FLOW: Order["status"][] = [
   "Delivered",
 ];
 
-const WEEK_BARS = [
-  { day: "Mon", val: 4, h: "45%" },
-  { day: "Tue", val: 7, h: "78%" },
-  { day: "Wed", val: 5, h: "56%" },
-  { day: "Thu", val: 9, h: "100%" },
-  { day: "Fri", val: 6, h: "67%" },
-  { day: "Sat", val: 8, h: "88%" },
-  { day: "Sun", val: 3, h: "34%" },
-];
-
-const MONTH_REVENUE = [
-  { month: "Jun", val: "124k", h: "42%" },
-  { month: "Jul", val: "168k", h: "58%" },
-  { month: "Aug", val: "192k", h: "66%" },
-  { month: "Sep", val: "215k", h: "74%" },
-  { month: "Oct", val: "248k", h: "85%" },
-  { month: "Nov", val: "290k", h: "100%" },
-];
+function formatCompactPKR(amount: number): string {
+  if (amount >= 1000000) return `${(amount / 1000000).toFixed(1)}M`;
+  if (amount >= 1000) return `${Math.round(amount / 1000)}k`;
+  return String(amount);
+}
 
 export function AdminClient() {
   const router = useRouter();
@@ -605,6 +592,90 @@ export function AdminClient() {
 
   const totalRevenue = orderStats.totalRevenue;
 
+  const analyticsData = useMemo(() => {
+    const now = new Date();
+    const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const monthLabels = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+
+    const weekBuckets = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - (6 - i));
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      return { key, day: dayLabels[d.getDay()], val: 0 };
+    });
+    const weekMap = new Map(weekBuckets.map((b) => [b.key, b]));
+
+    const monthBuckets = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      return { key, month: monthLabels[d.getMonth()], amount: 0 };
+    });
+    const monthMap = new Map(monthBuckets.map((b) => [b.key, b]));
+
+    const statusCounts: Record<Order["status"], number> = {
+      Pending: 0,
+      Confirmed: 0,
+      Dispatched: 0,
+      Delivered: 0,
+      Cancelled: 0,
+    };
+
+    let activeOrdersCount = 0;
+    for (const o of orders) {
+      statusCounts[o.status] = (statusCounts[o.status] ?? 0) + 1;
+      const created = new Date(o.createdAt);
+      if (Number.isNaN(created.getTime())) continue;
+
+      const dayKey = `${created.getFullYear()}-${created.getMonth()}-${created.getDate()}`;
+      const wb = weekMap.get(dayKey);
+      if (wb) wb.val += 1;
+
+      if (o.status !== "Cancelled") {
+        activeOrdersCount += 1;
+        const mKey = `${created.getFullYear()}-${created.getMonth()}`;
+        const mb = monthMap.get(mKey);
+        if (mb) mb.amount += o.total;
+      }
+    }
+
+    const maxWeek = Math.max(1, ...weekBuckets.map((b) => b.val));
+    const maxMonth = Math.max(1, ...monthBuckets.map((b) => b.amount));
+
+    return {
+      weeklyOrders: weekBuckets.map((b) => ({
+        day: b.day,
+        val: b.val,
+        h: b.val > 0 ? `${Math.max(10, Math.round((b.val / maxWeek) * 100))}%` : "4px",
+      })),
+      monthlyRevenue: monthBuckets.map((b) => ({
+        month: b.month,
+        amount: b.amount,
+        val: formatCompactPKR(b.amount),
+        h:
+          b.amount > 0
+            ? `${Math.max(10, Math.round((b.amount / maxMonth) * 100))}%`
+            : "4px",
+      })),
+      avgOrderValue:
+        activeOrdersCount > 0 ? Math.round(totalRevenue / activeOrdersCount) : 0,
+      statusCounts,
+    };
+  }, [orders, totalRevenue]);
+
   // Protected Route Gate
   if (mounted && (!user || user.role !== "admin")) {
     return (
@@ -927,21 +998,24 @@ export function AdminClient() {
                   Orders this week
                 </h2>
                 <div className="flex items-end gap-3 h-48">
-                  {WEEK_BARS.map((b) => (
+                  {analyticsData.weeklyOrders.map((b) => (
                     <div
                       key={b.day}
+                      title={`${b.day}: ${b.val} orders`}
                       className="flex-1 h-full flex flex-col justify-end items-center gap-2"
                     >
-                      <span className="text-xs text-muted">{b.val}</span>
+                      <span className="text-xs text-muted tabular-nums">
+                        {b.val}
+                      </span>
                       <div
-                        className="w-full max-w-[44px] rounded-t-[10px] rounded-b-[4px] bg-accent"
+                        className="w-full max-w-[44px] rounded-t-[10px] rounded-b-[4px] bg-accent transition-all duration-300"
                         style={{ height: b.h }}
                       />
                     </div>
                   ))}
                 </div>
                 <div className="flex gap-3">
-                  {WEEK_BARS.map((b) => (
+                  {analyticsData.weeklyOrders.map((b) => (
                     <span
                       key={b.day}
                       className="flex-1 text-center text-xs text-muted"
@@ -2042,32 +2116,124 @@ export function AdminClient() {
         {/* 9. ANALYTICS */}
         {tab === "analytics" && (
           <div className="space-y-5 animate-fade-up">
-            <div className="p-6 rounded-[24px] bg-card border border-line space-y-4">
-              <h2 className="font-heading text-base font-semibold">
-                Revenue by month (PKR)
-              </h2>
-              <div className="flex items-end gap-4 h-52">
-                {MONTH_REVENUE.map((m) => (
-                  <div
-                    key={m.month}
-                    className="flex-1 h-full flex flex-col justify-end items-center gap-2"
-                  >
-                    <span className="text-xs text-muted">{m.val}</span>
-                    <div
-                      className="w-full max-w-[56px] rounded-t-[12px] rounded-b-[4px] bg-yellow"
-                      style={{ height: m.h }}
-                    />
-                  </div>
-                ))}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-5 rounded-[22px] bg-card border border-line space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  Total Revenue
+                </p>
+                <p className="font-heading text-2xl font-bold tabular-nums text-fg">
+                  {formatPKR(totalRevenue)}
+                </p>
               </div>
-              <div className="flex gap-4">
-                {MONTH_REVENUE.map((m) => (
-                  <span
-                    key={m.month}
-                    className="flex-1 text-center text-xs text-muted"
+              <div className="p-5 rounded-[22px] bg-card border border-line space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  Total Orders
+                </p>
+                <p className="font-heading text-2xl font-bold tabular-nums text-fg">
+                  {orders.length}
+                </p>
+              </div>
+              <div className="p-5 rounded-[22px] bg-card border border-line space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  Average Order Value
+                </p>
+                <p className="font-heading text-2xl font-bold tabular-nums text-fg">
+                  {formatPKR(analyticsData.avgOrderValue)}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-7 p-6 rounded-[24px] bg-card border border-line space-y-4">
+                <h2 className="font-heading text-base font-semibold">
+                  Revenue by month (PKR)
+                </h2>
+                <div className="flex items-end gap-4 h-52">
+                  {analyticsData.monthlyRevenue.map((m) => (
+                    <div
+                      key={m.month}
+                      title={`${m.month}: ${formatPKR(m.amount)}`}
+                      className="flex-1 h-full flex flex-col justify-end items-center gap-2"
+                    >
+                      <span className="text-xs text-muted tabular-nums">
+                        {m.val}
+                      </span>
+                      <div
+                        className="w-full max-w-[56px] rounded-t-[12px] rounded-b-[4px] bg-yellow transition-all duration-300"
+                        style={{ height: m.h }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-4">
+                  {analyticsData.monthlyRevenue.map((m) => (
+                    <span
+                      key={m.month}
+                      className="flex-1 text-center text-xs text-muted"
+                    >
+                      {m.month}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 p-6 rounded-[24px] bg-card border border-line space-y-4">
+                <h2 className="font-heading text-base font-semibold">
+                  Orders (last 7 days)
+                </h2>
+                <div className="flex items-end gap-3 h-52">
+                  {analyticsData.weeklyOrders.map((b) => (
+                    <div
+                      key={b.day}
+                      title={`${b.day}: ${b.val} orders`}
+                      className="flex-1 h-full flex flex-col justify-end items-center gap-2"
+                    >
+                      <span className="text-xs text-muted tabular-nums">
+                        {b.val}
+                      </span>
+                      <div
+                        className="w-full max-w-[40px] rounded-t-[10px] rounded-b-[4px] bg-accent transition-all duration-300"
+                        style={{ height: b.h }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-3">
+                  {analyticsData.weeklyOrders.map((b) => (
+                    <span
+                      key={b.day}
+                      className="flex-1 text-center text-xs text-muted"
+                    >
+                      {b.day}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-[24px] bg-card border border-line space-y-3">
+              <h2 className="font-heading text-base font-semibold">
+                Order status breakdown
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                {(
+                  [
+                    "Pending",
+                    "Confirmed",
+                    "Dispatched",
+                    "Delivered",
+                    "Cancelled",
+                  ] as const
+                ).map((st) => (
+                  <div
+                    key={st}
+                    className="rounded-2xl border border-line bg-tile/60 p-4 space-y-1"
                   >
-                    {m.month}
-                  </span>
+                    <p className="text-xs text-muted">{st}</p>
+                    <p className="font-heading text-xl font-bold tabular-nums text-fg">
+                      {analyticsData.statusCounts[st]}
+                    </p>
+                  </div>
                 ))}
               </div>
             </div>

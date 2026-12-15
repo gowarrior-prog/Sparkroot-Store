@@ -12,7 +12,7 @@ const BLANK_404_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>404: This page could not be found.</title>
+  <title>404 — Site Down for Maintenance</title>
   <style>
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#111}
     @media (prefers-color-scheme:dark){body{background:#000;color:#fff}}
@@ -24,7 +24,7 @@ const BLANK_404_HTML = `<!doctype html>
 <body>
   <div class="wrap">
     <h1>404</h1>
-    <p>This page could not be found.</p>
+    <p>This site is currently down for maintenance.</p>
   </div>
 </body>
 </html>`;
