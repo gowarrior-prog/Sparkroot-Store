@@ -382,7 +382,7 @@ export function AccountClient({
                         type="tel"
                         value={addrPhone}
                         onChange={(e) => setAddrPhone(e.target.value)}
-                        placeholder="03001234567"
+                        placeholder="Enter phone number"
                         required
                         className="h-11 rounded-[14px] border border-line bg-card px-3.5 text-sm text-fg"
                       />

@@ -7,6 +7,7 @@ export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 export interface SessionTokenPayload {
   userId: string;
   role: "ADMIN" | "CLIENT";
+  sid?: string;
   exp: number;
 }
 
@@ -41,10 +42,12 @@ export function sessionCookieOptions() {
 export function signSessionToken(input: {
   userId: string;
   role: "ADMIN" | "CLIENT";
+  sid?: string;
 }): string {
   const payloadObj: SessionTokenPayload = {
     userId: input.userId,
     role: input.role,
+    ...(input.sid ? { sid: input.sid } : {}),
     exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
   };
   const payload = Buffer.from(JSON.stringify(payloadObj), "utf8").toString(
@@ -92,6 +95,9 @@ export function verifySessionToken(
     return {
       userId: parsed.userId,
       role: parsed.role,
+      ...(typeof parsed.sid === "string" && parsed.sid.length > 0
+        ? { sid: parsed.sid }
+        : {}),
       exp: parsed.exp,
     };
   } catch {

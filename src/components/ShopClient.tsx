@@ -3,10 +3,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ProductCard } from "@/components/ProductCard";
 import { Footer } from "@/components/Footer";
+import { formatPKR } from "@/lib/format";
 import { useAdminStore } from "@/store/adminStore";
 import { sanitizeClientText } from "@/lib/security/dompurify";
 import type { Category, Product } from "@/types/store";
@@ -33,6 +34,7 @@ export function ShopClient({
   const [debouncedQuery, setDebouncedQuery] = useState<string>(initialQ);
   const [sortBy, setSortBy] = useState<SortOption>("featured");
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
 
   const storeProducts = useAdminStore((s) => s.products);
   const storeCategories = useAdminStore((s) => s.categories);
@@ -45,6 +47,26 @@ export function ShopClient({
   const products = storeProducts.length > 0 ? storeProducts : initialProducts;
   const categories =
     storeCategories.length > 0 ? storeCategories : initialCategories;
+
+  const { catalogMin, catalogMax } = useMemo(() => {
+    if (products.length === 0) return { catalogMin: 0, catalogMax: 10000 };
+    const prices = products.map((p) => p.price);
+    const minVal = Math.floor(Math.min(...prices) / 100) * 100;
+    const maxVal = Math.ceil(Math.max(...prices) / 100) * 100;
+    return {
+      catalogMin: Math.max(0, minVal),
+      catalogMax: Math.max(minVal + 100, maxVal),
+    };
+  }, [products]);
+
+  const activeMinPrice = priceRange
+    ? Math.max(catalogMin, Math.min(priceRange[0], catalogMax))
+    : catalogMin;
+  const activeMaxPrice = priceRange
+    ? Math.min(catalogMax, Math.max(priceRange[1], catalogMin))
+    : catalogMax;
+  const isPriceFiltered =
+    activeMinPrice > catalogMin || activeMaxPrice < catalogMax;
 
   useEffect(() => {
     const paramCat = searchParams.get("cat");
@@ -74,7 +96,9 @@ export function ShopClient({
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
+      const matchesPrice =
+        p.price >= activeMinPrice && p.price <= activeMaxPrice;
+      return matchesCat && matchesQuery && matchesPrice;
     });
 
     if (sortBy === "low") {
@@ -86,7 +110,14 @@ export function ShopClient({
     }
 
     return list;
-  }, [activeCategory, debouncedQuery, products, sortBy]);
+  }, [
+    activeCategory,
+    activeMaxPrice,
+    activeMinPrice,
+    debouncedQuery,
+    products,
+    sortBy,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -204,6 +235,80 @@ export function ShopClient({
               </select>
             </div>
           </div>
+
+          {/* Interactive Draggable Price Range Filter */}
+          {products.length > 0 && (
+            <div className="rounded-[20px] border border-line bg-card px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="flex items-center justify-between sm:justify-start gap-3 min-w-[230px]">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-fg" />
+                  <span>Price</span>
+                </span>
+                <span className="text-sm font-semibold tabular-nums text-fg">
+                  {formatPKR(activeMinPrice)} – {formatPKR(activeMaxPrice)}
+                </span>
+              </div>
+
+              <div className="relative flex-1 h-8 flex items-center select-none">
+                <div className="w-full h-1.5 rounded-full bg-tile relative">
+                  <div
+                    className="absolute top-0 bottom-0 rounded-full bg-fg"
+                    style={{
+                      left: `${((activeMinPrice - catalogMin) / (catalogMax - catalogMin)) * 100}%`,
+                      right: `${100 - ((activeMaxPrice - catalogMin) / (catalogMax - catalogMin)) * 100}%`,
+                    }}
+                  />
+                </div>
+                <input
+                  type="range"
+                  aria-label="Minimum price"
+                  min={catalogMin}
+                  max={catalogMax}
+                  step={50}
+                  value={activeMinPrice}
+                  onChange={(e) => {
+                    const nextMin = Math.min(
+                      Number(e.target.value),
+                      activeMaxPrice - 50
+                    );
+                    setPriceRange([Math.max(catalogMin, nextMin), activeMaxPrice]);
+                    setCurrentPage(1);
+                  }}
+                  className="pointer-events-none absolute inset-0 w-full h-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-fg [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-bg [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:active:cursor-grabbing [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-fg [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-bg [&::-moz-range-thumb]:cursor-grab"
+                />
+                <input
+                  type="range"
+                  aria-label="Maximum price"
+                  min={catalogMin}
+                  max={catalogMax}
+                  step={50}
+                  value={activeMaxPrice}
+                  onChange={(e) => {
+                    const nextMax = Math.max(
+                      Number(e.target.value),
+                      activeMinPrice + 50
+                    );
+                    setPriceRange([activeMinPrice, Math.min(catalogMax, nextMax)]);
+                    setCurrentPage(1);
+                  }}
+                  className="pointer-events-none absolute inset-0 w-full h-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-fg [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-bg [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:active:cursor-grabbing [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-fg [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-bg [&::-moz-range-thumb]:cursor-grab"
+                />
+              </div>
+
+              {isPriceFiltered && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPriceRange(null);
+                    setCurrentPage(1);
+                  }}
+                  className="self-start sm:self-auto h-9 px-4 rounded-full border border-line text-xs font-semibold text-fg hover:bg-tile transition-colors cursor-pointer shrink-0"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         <section className="mx-auto max-w-[1200px] px-6 pt-5 pb-18 min-h-[560px]">

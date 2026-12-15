@@ -11,6 +11,7 @@ import {
   sessionCookieOptions,
   signSessionToken,
 } from "@/lib/authSession";
+import { createAdminSession } from "@/lib/authGuard";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest) {
     const rawPhone =
       typeof meta.phone === "string"
         ? sanitizePlainText(meta.phone, 20)
-        : "03000000000";
+        : "";
 
     const existing = await prisma.user.findUnique({ where: { email } });
     const dbUser = existing
@@ -112,10 +113,21 @@ export async function GET(request: NextRequest) {
           data: {
             name: safeName,
             email,
-            phone: rawPhone || "03000000000",
+            phone: rawPhone || "",
             role: "CLIENT",
           },
         });
+
+    let sid: string | undefined;
+    if (dbUser.role === "ADMIN") {
+      const adminSession = await createAdminSession(dbUser.id);
+      if (!adminSession.sid) {
+        return loginErrorRedirect(
+          adminSession.error ?? "Maximum admin sessions reached."
+        );
+      }
+      sid = adminSession.sid;
+    }
 
     const targetPath = dbUser.role === "ADMIN" ? "/admin" : safeNext;
     const response = NextResponse.redirect(new URL(targetPath, origin));
@@ -126,7 +138,7 @@ export async function GET(request: NextRequest) {
 
     response.cookies.set(
       SESSION_COOKIE,
-      signSessionToken({ userId: dbUser.id, role: dbUser.role }),
+      signSessionToken({ userId: dbUser.id, role: dbUser.role, sid }),
       sessionCookieOptions()
     );
     response.cookies.delete(AUTH_LOCK_COOKIE);

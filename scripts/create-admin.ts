@@ -103,8 +103,7 @@ async function main() {
     }
 
     const phone =
-      (await askQuestion(rl, "Admin phone (default: 03000000000): ")) ||
-      "03000000000";
+      (await askQuestion(rl, "Admin phone (optional): ")) || "";
 
     rl.close();
 

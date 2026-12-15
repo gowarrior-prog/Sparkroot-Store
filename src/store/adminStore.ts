@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   freeDeliveryThreshold: 3000,
   deliveryFee: 250,
   supportEmail: "hello@sparkroot.pk",
-  supportPhone: "+92 300 0000000",
+  supportPhone: "",
   address: "Lahore, Pakistan",
   codEnabled: true,
   siteBlank: false,

@@ -6,9 +6,7 @@ import {
   ArrowRight,
   Check,
   Mail,
-  MapPin,
   MessageSquare,
-  Phone,
   Plus,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -23,16 +21,10 @@ import type { UserMessageItem } from "@/components/MessagesClient";
 
 const CHANNELS = [
   {
-    title: "WhatsApp",
-    value: "+92 3467921114",
-    note: "Fastest way to reach us",
+    title: "Support Inbox",
+    value: "Message us online",
+    note: "Replies appear in your Messages page",
     icon: MessageSquare,
-  },
-  {
-    title: "Phone",
-    value: "+92 3467921114",
-    note: "Mon–Sat, 10am to 8pm",
-    icon: Phone,
   },
   {
     title: "Email",

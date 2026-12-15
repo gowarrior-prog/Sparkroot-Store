@@ -17,7 +17,7 @@ const addressInputSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^(\+92|0)?3\d{9}$/, "Enter a valid Pakistani mobile number"),
+    .regex(/^\+?[0-9\s\-()]{7,20}$/, "Enter a valid phone number"),
 });
 
 function parseAddresses(raw: unknown): SavedAddress[] {

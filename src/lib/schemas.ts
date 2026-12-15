@@ -25,10 +25,7 @@ export const checkoutSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(
-      /^(\+92|0)?3\d{9}$/,
-      "Enter a valid Pakistani mobile number (e.g. 03001234567)"
-    ),
+    .regex(/^\+?[0-9\s\-()]{7,20}$/, "Enter a valid phone number"),
   email: z
     .string()
     .trim()
@@ -54,10 +51,7 @@ export const signupSchema = z
     phone: z
       .string()
       .trim()
-      .regex(
-        /^(\+92|0)?3\d{9}$/,
-        "Enter a valid mobile number (e.g. 03001234567)"
-      ),
+      .regex(/^\+?[0-9\s\-()]{7,20}$/, "Enter a valid phone number"),
     password: z.string().min(6, "Password must be at least 6 characters").max(128),
     confirmPassword: z.string().min(6, "Confirm your password").max(128),
   })
@@ -147,7 +141,7 @@ export const settingsSchema = z.object({
   freeDeliveryThreshold: z.coerce.number().min(0).max(1000000),
   deliveryFee: z.coerce.number().min(0).max(100000),
   supportEmail: z.string().trim().email("Valid support email required").max(160),
-  supportPhone: cleanText(7, 30, "Support phone is required"),
+  supportPhone: cleanOptionalText(30),
   address: cleanText(4, 200, "Store address is required"),
   codEnabled: z.boolean(),
   siteBlank: z.boolean().optional(),
@@ -158,7 +152,7 @@ export const profileSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^(\+92|0)?3\d{9}$/, "Enter a valid mobile number (e.g. 03001234567)"),
+    .regex(/^\+?[0-9\s\-()]{7,20}$/, "Enter a valid phone number"),
   email: z.string().trim().email("Enter a valid email address").max(160),
 });
 

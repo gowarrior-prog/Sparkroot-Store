@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, FileText, Mail, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, Mail } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
@@ -146,13 +146,6 @@ export default function TermsPage() {
               >
                 <Mail className="h-4 w-4 text-muted" />
                 <span>subhandeveloperofficial@gmail.com</span>
-              </a>
-              <a
-                href="tel:03456228250"
-                className="inline-flex items-center gap-2 hover:text-muted transition-colors"
-              >
-                <Phone className="h-4 w-4 text-muted" />
-                <span>03456228250</span>
               </a>
             </div>
           </section>

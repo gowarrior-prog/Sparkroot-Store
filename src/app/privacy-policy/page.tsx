@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Mail, Phone, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Mail, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
@@ -148,13 +148,6 @@ export default function PrivacyPolicyPage() {
               >
                 <Mail className="h-4 w-4 text-muted" />
                 <span>sparkrootofficial@gmail.com</span>
-              </a>
-              <a
-                href="tel:03467291114"
-                className="inline-flex items-center gap-2 hover:text-muted transition-colors"
-              >
-                <Phone className="h-4 w-4 text-muted" />
-                <span>03467291114</span>
               </a>
             </div>
           </section>

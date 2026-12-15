@@ -235,7 +235,7 @@ export function CheckoutClient() {
                         value={form.values.phone}
                         onChange={form.onChange}
                         onBlur={form.onBlur}
-                        placeholder="03001234567"
+                        placeholder="Enter phone number"
                         className={inputClass(Boolean(form.errors.phone))}
                       />
                       {form.errors.phone && (

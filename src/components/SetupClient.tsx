@@ -125,7 +125,7 @@ export function SetupClient() {
               value={form.values.phone}
               onChange={form.onChange}
               onBlur={form.onBlur}
-              placeholder="03001234567"
+              placeholder="Enter phone number"
               className={cn(
                 "w-full h-12 rounded-[14px] border-[1.5px] border-line bg-bg px-4 text-sm focus:outline-none focus:border-fg",
                 form.errors.phone ? "border-danger" : "border-line"

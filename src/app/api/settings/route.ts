@@ -44,7 +44,7 @@ export async function PATCH(req: Request) {
         freeDeliveryThreshold: d.freeDeliveryThreshold ?? 3000,
         deliveryFee: d.deliveryFee ?? 250,
         supportEmail: d.supportEmail ?? "hello@sparkroot.pk",
-        supportPhone: d.supportPhone ?? "+92 300 0000000",
+        supportPhone: d.supportPhone ?? "",
         address: d.address ?? "Lahore, Pakistan",
         codEnabled: d.codEnabled ?? true,
         siteBlank: d.siteBlank ?? false,

@@ -129,9 +129,6 @@ export default function AboutPage() {
               <h2 className="font-heading text-3xl sm:text-[42px] font-bold tracking-tight leading-[1.1]">
                 Questions? We are here to help
               </h2>
-              <p className="text-base opacity-85">
-                +92 3467292114
-              </p>
             </div>
             <Link
               href="/contact"

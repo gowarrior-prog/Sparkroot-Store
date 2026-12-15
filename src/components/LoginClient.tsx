@@ -422,7 +422,7 @@ export function LoginClient() {
                       value={signupForm.values.phone}
                       onChange={signupForm.onChange}
                       onBlur={signupForm.onBlur}
-                      placeholder="03001234567"
+                      placeholder="Enter phone number"
                       className={inputClass(Boolean(signupForm.errors.phone))}
                     />
                     {signupForm.errors.phone && (

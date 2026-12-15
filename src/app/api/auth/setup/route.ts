@@ -9,7 +9,7 @@ import {
   sessionCookieOptions,
   signSessionToken,
 } from "@/lib/authSession";
-import { toPublicSessionUser } from "@/lib/authGuard";
+import { createAdminSession, toPublicSessionUser } from "@/lib/authGuard";
 
 export async function GET() {
   try {
@@ -76,11 +76,20 @@ export async function POST(req: Request) {
       },
     });
 
+    const adminSession = await createAdminSession(dbUser.id);
+    if (!adminSession.sid) {
+      return NextResponse.json({ error: adminSession.error }, { status: 429 });
+    }
+
     const sessionUser = toPublicSessionUser(dbUser);
     const res = NextResponse.json({ user: sessionUser }, { status: 201 });
     res.cookies.set(
       SESSION_COOKIE,
-      signSessionToken({ userId: dbUser.id, role: "ADMIN" }),
+      signSessionToken({
+        userId: dbUser.id,
+        role: "ADMIN",
+        sid: adminSession.sid,
+      }),
       sessionCookieOptions()
     );
     res.cookies.delete(AUTH_LOCK_COOKIE);

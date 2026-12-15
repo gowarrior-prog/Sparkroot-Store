@@ -114,8 +114,7 @@ export function HomeClient({
 
               <p className="max-w-md text-sm sm:text-base leading-relaxed text-muted">
                 Watches, fashion, mobile accessories, kitchen, jewellery, toys
-                and more. Free delivery over Rs. 3,000, easy returns and cash on
-                delivery.
+                and more.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">

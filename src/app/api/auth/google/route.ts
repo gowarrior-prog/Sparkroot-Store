@@ -8,7 +8,7 @@ import {
   sessionCookieOptions,
   signSessionToken,
 } from "@/lib/authSession";
-import { toPublicSessionUser } from "@/lib/authGuard";
+import { createAdminSession, toPublicSessionUser } from "@/lib/authGuard";
 
 export async function POST(req: Request) {
   try {
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     const rawPhone =
       typeof meta.phone === "string"
         ? sanitizePlainText(meta.phone, 20)
-        : "03000000000";
+        : "";
 
     const existing = await prisma.user.findUnique({ where: { email } });
 
@@ -66,17 +66,29 @@ export async function POST(req: Request) {
           data: {
             name: safeName,
             email,
-            phone: rawPhone || "03000000000",
+            phone: rawPhone || "",
             role: "CLIENT",
           },
         });
+
+    let sid: string | undefined;
+    if (dbUser.role === "ADMIN") {
+      const adminSession = await createAdminSession(dbUser.id);
+      if (!adminSession.sid) {
+        return NextResponse.json(
+          { error: adminSession.error },
+          { status: 429 }
+        );
+      }
+      sid = adminSession.sid;
+    }
 
     const sessionUser = toPublicSessionUser(dbUser);
 
     const res = NextResponse.json({ user: sessionUser });
     res.cookies.set(
       SESSION_COOKIE,
-      signSessionToken({ userId: dbUser.id, role: dbUser.role }),
+      signSessionToken({ userId: dbUser.id, role: dbUser.role, sid }),
       sessionCookieOptions()
     );
     res.cookies.delete(AUTH_LOCK_COOKIE);

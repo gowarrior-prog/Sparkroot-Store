@@ -116,8 +116,7 @@ export function Footer() {
                 Visit us
               </h3>
               <ul className="space-y-2.5 text-fg">
-                <li>+92 3467921114</li>
-                <li className="text-muted">spakrootofficial@gmail.com</li>
+                <li className="text-muted">sparkrootofficial@gmail.com</li>
                 <li className="pt-1">
                   <a
                     href="https://www.instagram.com/sparkrootonlineshop?jplx=Z20wbjFwbXg0djht"
