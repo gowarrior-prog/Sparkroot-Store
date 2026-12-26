@@ -60,7 +60,11 @@ export function OrdersClient() {
       showToast(`Order ${cancelTargetId} cancelled`);
       setCancelTargetId(null);
     } catch {
-      showToast("Failed to cancel order", "danger");
+      showToast(
+        "This order could not be cancelled. It may already be confirmed.",
+        "danger"
+      );
+      setCancelTargetId(null);
     } finally {
       setCancelling(false);
     }

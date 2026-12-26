@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Mail, MessageSquare, RefreshCw } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { PageHeader } from "@/components/PageHeader";
+import { useAlertsStore } from "@/store/alertsStore";
 import { useAuthStore } from "@/store/authStore";
 
 export interface UserMessageItem {
@@ -38,6 +40,10 @@ export function MessagesClient() {
   const [loading, setLoading] = useState(true);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+  // Reload when a new message arrives while this page is open
+  const newestMessage = useAlertsStore(
+    (s) => s.alerts.find((a) => a.kind === "message")?.at
+  );
 
   const loadMessages = async () => {
     setLoading(true);
@@ -55,7 +61,7 @@ export function MessagesClient() {
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id, newestMessage]);
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg">
@@ -142,8 +148,16 @@ export function MessagesClient() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {m.fromAdmin ? (
-                        <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-[11px] font-semibold text-accent-fg">
-                          From SparkRoot Admin
+                        <span className="inline-flex items-center gap-2.5 text-sm font-bold text-fg">
+                          <Image
+                            src="/icons/icon-192.png"
+                            alt=""
+                            width={40}
+                            height={40}
+                            unoptimized
+                            className="h-10 w-10 shrink-0 rounded-full border border-line bg-white"
+                          />
+                          SparkRoot
                         </span>
                       ) : (
                         <span className="inline-flex items-center rounded-full bg-tile px-3 py-1 text-[11px] font-semibold text-fg">
@@ -171,7 +185,17 @@ export function MessagesClient() {
                   {m.replyText ? (
                     <div className="rounded-2xl border border-line bg-tile p-4 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold text-fg">
-                        <span>Reply from SparkRoot</span>
+                        <span className="inline-flex items-center gap-2">
+                          <Image
+                            src="/icons/icon-192.png"
+                            alt=""
+                            width={28}
+                            height={28}
+                            unoptimized
+                            className="h-7 w-7 shrink-0 rounded-full border border-line bg-white"
+                          />
+                          Reply from SparkRoot
+                        </span>
                         {m.repliedAt && (
                           <span className="text-muted font-normal">
                             {new Date(m.repliedAt).toLocaleDateString("en-GB", {

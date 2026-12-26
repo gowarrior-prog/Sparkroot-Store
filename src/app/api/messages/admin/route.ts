@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/authGuard";
 import { sanitizePlainText } from "@/lib/security/sanitize";
+import { notifyMessageReply } from "@/lib/storeEvents";
 
 const adminMessageSchema = z.object({
   userId: z.string().trim().min(1, "Customer is required"),
@@ -48,6 +49,8 @@ export async function POST(req: Request) {
         repliedAt: new Date(),
       },
     });
+
+    notifyMessageReply(created.userId, created.subject);
 
     return NextResponse.json(
       {

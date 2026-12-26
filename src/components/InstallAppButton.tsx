@@ -49,7 +49,13 @@ export function InstallAppButton({
   );
 }
 
-function InstallHelp({ onClose }: { onClose: () => void }) {
+export function InstallHelp({
+  onClose,
+  forNotifications = false,
+}: {
+  onClose: () => void;
+  forNotifications?: boolean;
+}) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -63,6 +69,12 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
         "Open this page in Safari.",
         "Tap the Share button.",
         "Choose “Add to Home Screen”, then tap Add.",
+        ...(forNotifications
+          ? [
+              "Open SparkRoot from your Home Screen and sign in.",
+              "Tap the bell, then “Get notifications”, then Allow.",
+            ]
+          : []),
       ]
     : [
         "Open this page in Chrome or Edge.",
@@ -85,7 +97,9 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="install-help-title" className="text-lg font-bold">
-            Download the SparkRoot app
+            {forNotifications
+              ? "Get notifications on iPhone"
+              : "Download the SparkRoot app"}
           </h2>
           <button
             type="button"
@@ -102,6 +116,9 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
             <li key={step}>{step}</li>
           ))}
         </ol>
+        {forNotifications && (
+          <p className="mt-4 text-xs text-muted">Needs iOS 16.4 or newer.</p>
+        )}
       </div>
     </div>,
     document.body

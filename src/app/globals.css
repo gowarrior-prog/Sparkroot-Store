@@ -115,6 +115,29 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+@keyframes sr-bell-ring {
+  0%, 100% {
+    transform: rotate(0);
+  }
+  15%, 45%, 75% {
+    transform: rotate(18deg);
+  }
+  30%, 60%, 90% {
+    transform: rotate(-18deg);
+  }
+}
+
+.animate-bell-ring {
+  transform-origin: 50% 10%;
+  animation: sr-bell-ring 0.7s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bell-ring {
+    animation: none;
+  }
+}
+
 .animate-fade-up {
   animation: sr-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

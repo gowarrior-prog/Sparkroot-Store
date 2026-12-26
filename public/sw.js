@@ -45,11 +45,20 @@ self.addEventListener("push", (event) => {
     // Fall through to the default text below
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "SparkRoot", {
-      body: data.body || "",
-      icon: "/icons/icon-192.png",
-      data: { url: data.url || "/" },
-    })
+    Promise.all([
+      self.registration.showNotification(data.title || "SparkRoot", {
+        body: data.body || "",
+        icon: "/icons/icon-192.png",
+        // Small one-colour logo for the Android status bar
+        badge: "/icons/badge-96.png",
+        vibrate: [90, 60, 90, 60, 90, 180, 350],
+        data: { url: data.url || "/" },
+      }),
+      // Lets open pages update their bell straight away
+      self.clients
+        .matchAll({ type: "window" })
+        .then((pages) => pages.forEach((page) => page.postMessage("push"))),
+    ])
   );
 });
 

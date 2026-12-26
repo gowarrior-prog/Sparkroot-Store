@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Moon, Sun } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { NotificationsButton } from "@/components/NotificationsButton";
 import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
 import { useOrdersStore } from "@/store/ordersStore";
@@ -104,6 +105,11 @@ export function SuccessClient() {
               )}
             </p>
           </div>
+
+          <NotificationsButton
+            promptOnly
+            className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-yellow text-[#0B0B0C] text-sm font-semibold"
+          />
 
           {/* 3 Summary Cards */}
           <div className="w-full max-w-[880px] grid grid-cols-1 sm:grid-cols-3 gap-4 text-left animate-fade-up">

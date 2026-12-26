@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/authGuard";
 import { sanitizePlainText } from "@/lib/security/sanitize";
+import { notifyMessageReply } from "@/lib/storeEvents";
 
 export async function PATCH(
   req: Request,
@@ -33,6 +34,8 @@ export async function PATCH(
         repliedAt: new Date(),
       },
     });
+    notifyMessageReply(updated.userId, updated.subject);
+
     return NextResponse.json({
       id: updated.id,
       status: "Replied",

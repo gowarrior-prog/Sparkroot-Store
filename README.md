@@ -41,6 +41,10 @@ FIREBASE_CLIENT_EMAIL=   # client_email from the service account file
 FIREBASE_PRIVATE_KEY=""  # private_key from the service account file, keep the \n
 ```
 
+7. On an existing database, run `prisma/push-device.sql` once. It adds the table that links devices to accounts.
+
+New orders, customer cancellations and contact messages notify admins only. Order status changes and replies notify only that customer, on devices where they are signed in.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

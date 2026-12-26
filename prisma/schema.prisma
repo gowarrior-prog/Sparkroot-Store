@@ -40,10 +40,22 @@ model User {
   role         UserRole @default(CLIENT)
   addresses    Json     @default("[]")
   orders       Order[]
+  pushDevices  PushDevice[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([email])
+}
+
+/// Devices that receive order and message notifications for an account.
+model PushDevice {
+  token     String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model Category {

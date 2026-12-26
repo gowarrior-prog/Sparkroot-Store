@@ -14,6 +14,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { AlertsBell } from "@/components/AlertsBell";
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { Logo } from "@/components/Logo";
 import { NotificationsButton } from "@/components/NotificationsButton";
@@ -386,6 +387,8 @@ export function Navbar({
               iconOnly
               className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full text-fg hover:bg-tile transition-colors"
             />
+
+            <AlertsBell />
 
             {/* Wishlist */}
             <Link

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/authGuard";
 import { checkoutSchema, orderItemsSchema } from "@/lib/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
+import { notifyNewOrder } from "@/lib/storeEvents";
 import type { OrderStatus } from "@prisma/client";
 
 function mapOrderStatus(s: OrderStatus) {
@@ -210,6 +211,8 @@ export async function POST(req: Request) {
         include: { items: true },
       });
     });
+
+    notifyNewOrder(created);
 
     return NextResponse.json(
       {

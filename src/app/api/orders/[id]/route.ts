@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/authGuard";
+import { notifyOrderStatus } from "@/lib/storeEvents";
 import type { OrderStatus } from "@prisma/client";
 
 const STATUS_MAP: Record<string, OrderStatus> = {
@@ -72,6 +73,10 @@ export async function PATCH(
         data: { status: mapped },
       });
     });
+
+    if (existing.status !== mapped) {
+      notifyOrderStatus(updated, mapped, auth.user.role === "ADMIN");
+    }
 
     return NextResponse.json({ id: updated.orderNumber, status: body.status });
   } catch (error) {

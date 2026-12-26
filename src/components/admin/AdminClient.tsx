@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   Bell,
@@ -26,6 +26,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { AlertsBell } from "@/components/AlertsBell";
 import { Logo } from "@/components/Logo";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
@@ -52,7 +53,7 @@ import { useThemeStore } from "@/store/themeStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
-import type { Order, Product } from "@/types/store";
+import type { AlertItem, Order, Product } from "@/types/store";
 
 type AdminTab =
   | "dashboard"
@@ -82,7 +83,11 @@ function formatCompactPKR(amount: number): string {
 export function AdminClient() {
   const router = useRouter();
   const mounted = useMounted();
-  const [tab, setTab] = useState<AdminTab>("dashboard");
+  // Notifications open /admin?tab=orders or /admin?tab=messages
+  const tabParam = useSearchParams().get("tab");
+  const [tab, setTab] = useState<AdminTab>(
+    tabParam === "orders" || tabParam === "messages" ? tabParam : "dashboard"
+  );
   const [search, setSearch] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
   const [msgTargetId, setMsgTargetId] = useState<string | null>(null);
@@ -124,6 +129,23 @@ export function AdminClient() {
 
   const orders = useOrdersStore((s) => s.orders);
   const syncOrderStatus = useOrdersStore((s) => s.syncOrderStatus);
+
+  const changeOrderStatus = async (id: string, status: Order["status"]) => {
+    try {
+      await syncOrderStatus(id, status);
+      showToast(`Order #${id} → ${status}`);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Failed to update order",
+        "danger"
+      );
+    }
+  };
+
+  const openAlert = (alert: AlertItem) => {
+    setSearch("");
+    setTab(alert.kind === "message" ? "messages" : "orders");
+  };
 
   const {
     products,
@@ -722,6 +744,7 @@ export function AdminClient() {
             <Logo size="sm" subtitle="ADMIN" />
           </Link>
           <div className="flex items-center gap-1.5">
+            <AlertsBell onSelect={openAlert} />
             <Link
               href="/"
               aria-label="View store"
@@ -879,9 +902,7 @@ export function AdminClient() {
               Manage SparkRoot store operations
             </p>
           </div>
-          <span className="px-3.5 py-1.5 rounded-full bg-tile text-xs font-semibold text-muted">
-            Live local state
-          </span>
+          <AlertsBell onSelect={openAlert} className="hidden lg:block" />
         </div>
 
         {/* 1. DASHBOARD */}
@@ -1760,10 +1781,9 @@ export function AdminClient() {
                           {nextStatus && (
                             <button
                               type="button"
-                              onClick={() => {
-                                void syncOrderStatus(o.id, nextStatus);
-                                showToast(`Order #${o.id} → ${nextStatus}`);
-                              }}
+                              onClick={() =>
+                                void changeOrderStatus(o.id, nextStatus)
+                              }
                               className="h-10 px-5 rounded-full bg-accent text-accent-fg text-sm font-semibold cursor-pointer"
                             >
                               Mark {nextStatus}
@@ -1773,10 +1793,9 @@ export function AdminClient() {
                             o.status !== "Delivered" && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  void syncOrderStatus(o.id, "Cancelled");
-                                  showToast(`Order #${o.id} cancelled`, "danger");
-                                }}
+                                onClick={() =>
+                                  void changeOrderStatus(o.id, "Cancelled")
+                                }
                                 className="h-10 px-5 rounded-full border-[1.5px] border-danger text-danger text-sm font-semibold cursor-pointer"
                               >
                                 Cancel order

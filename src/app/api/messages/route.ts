@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser, requireAdmin } from "@/lib/authGuard";
 import { contactSchema } from "@/lib/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
+import { notifyNewMessage } from "@/lib/storeEvents";
 import {
   createGuestMessageToken,
   GUEST_MSG_COOKIE,
@@ -82,6 +83,8 @@ export async function POST(req: Request) {
         status: "UNREAD",
       },
     });
+
+    notifyNewMessage(created);
 
     const res = NextResponse.json(
       {

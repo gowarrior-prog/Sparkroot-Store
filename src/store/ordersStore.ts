@@ -33,11 +33,17 @@ export const useOrdersStore = create<OrdersState>()((set, get) => ({
       orders: get().orders.map((o) => (o.id === id ? { ...o, status } : o)),
     }),
   syncOrderStatus: async (id, status) => {
-    get().updateOrderStatus(id, status);
-    await fetch(`/api/orders/${id}`, {
+    const res = await fetch(`/api/orders/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
+    if (!res.ok) {
+      // Someone else may have changed the order: show its real status
+      void get().fetchOrders();
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(json.error ?? "Failed to update order");
+    }
+    get().updateOrderStatus(id, status);
   },
 }));

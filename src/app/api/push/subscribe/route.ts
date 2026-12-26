@@ -1,21 +1,27 @@
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rateLimit";
 import { z } from "zod";
+import { getAuthenticatedUser } from "@/lib/authGuard";
 import { getPushMessaging, PUSH_TOPIC } from "@/lib/firebaseAdmin";
+import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rateLimit";
 
-const tokenSchema = z.object({ token: z.string().trim().min(20).max(4096) });
+const subscriptionSchema = z.object({
+  token: z.string().trim().min(20).max(4096),
+  /** The account the browser believes is signed in. */
+  userId: z.string().max(64).nullish(),
+});
 
-async function changeSubscription(
-  req: Request,
-  method: "subscribeToTopic" | "unsubscribeFromTopic"
-) {
+async function changeSubscription(req: Request, subscribe: boolean) {
   const limited = rateLimit(req, "push-subscribe", 20, 600);
   if (limited) return limited;
 
-  const parsed = tokenSchema.safeParse(await req.json().catch(() => null));
+  const parsed = subscriptionSchema.safeParse(
+    await req.json().catch(() => null)
+  );
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid token" }, { status: 400 });
   }
+  const { token, userId } = parsed.data;
 
   try {
     const messaging = getPushMessaging();
@@ -25,17 +31,40 @@ async function changeSubscription(
         { status: 503 }
       );
     }
-    const result = await messaging[method](parsed.data.token, PUSH_TOPIC);
+
+    // Order news is private, so the session decides the account. The browser's
+    // own claim must match too: right after sign-out the old cookie may linger.
+    const sessionUser =
+      subscribe && userId ? await getAuthenticatedUser() : null;
+    const linkedUserId =
+      sessionUser && sessionUser.id === userId ? sessionUser.id : null;
+
+    // Unlink first: a signed-out device must stop even if Firebase is down
+    if (!linkedUserId) {
+      await prisma.pushDevice.deleteMany({ where: { token } });
+    }
+
+    const result = subscribe
+      ? await messaging.subscribeToTopic(token, PUSH_TOPIC)
+      : await messaging.unsubscribeFromTopic(token, PUSH_TOPIC);
     if (result.failureCount > 0) {
-      console.error(`Push ${method} failed:`, result.errors[0]?.error);
+      console.error("Push subscription failed:", result.errors[0]?.error);
       return NextResponse.json(
         { error: "Could not update notifications" },
         { status: 502 }
       );
     }
-    return NextResponse.json({ ok: true });
+    // Saved only after Firebase accepted the token, so fakes are never stored
+    if (linkedUserId) {
+      await prisma.pushDevice.upsert({
+        where: { token },
+        create: { token, userId: linkedUserId },
+        update: { userId: linkedUserId },
+      });
+    }
+    return NextResponse.json({ ok: true, userId: linkedUserId });
   } catch (error) {
-    console.error(`Push ${method} error:`, error);
+    console.error("Push subscription error:", error);
     return NextResponse.json(
       { error: "Could not update notifications" },
       { status: 500 }
@@ -44,9 +73,9 @@ async function changeSubscription(
 }
 
 export async function POST(req: Request) {
-  return changeSubscription(req, "subscribeToTopic");
+  return changeSubscription(req, true);
 }
 
 export async function DELETE(req: Request) {
-  return changeSubscription(req, "unsubscribeFromTopic");
+  return changeSubscription(req, false);
 }

@@ -3,24 +3,36 @@ import {
   firebaseWebConfig,
   isPushConfigured,
 } from "@/lib/pushConfig";
+import { isIos, isRunningAsApp } from "@/lib/installPrompt";
+import { useAuthStore } from "@/store/authStore";
 
 const TOKEN_KEY = "sparkroot-push-token";
+/** The account this device receives order and message news for. */
+const USER_KEY = "sparkroot-push-user";
 const CHANGE_EVENT = "sparkroot:push-change";
 
-export type PushState = "unavailable" | "off" | "on" | "blocked";
+export type PushState =
+  | "unavailable"
+  /** iPhone and iPad only allow notifications in the Home Screen app. */
+  | "install-first"
+  | "off"
+  | "on"
+  | "blocked";
 
-function readToken(): string | null {
+function read(key: string): string | null {
   try {
-    return window.localStorage.getItem(TOKEN_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function saveToken(token: string | null) {
+function save(token: string | null, userId: string | null) {
   try {
     if (token) window.localStorage.setItem(TOKEN_KEY, token);
     else window.localStorage.removeItem(TOKEN_KEY);
+    if (userId) window.localStorage.setItem(USER_KEY, userId);
+    else window.localStorage.removeItem(USER_KEY);
   } catch {
     // Ignore storage access restrictions
   }
@@ -39,10 +51,12 @@ export function getPushState(): PushState {
     !("PushManager" in window) ||
     !("Notification" in window)
   ) {
-    return "unavailable";
+    return isPushConfigured && isIos() && !isRunningAsApp()
+      ? "install-first"
+      : "unavailable";
   }
   if (Notification.permission === "denied") return "blocked";
-  return Notification.permission === "granted" && readToken() ? "on" : "off";
+  return Notification.permission === "granted" && read(TOKEN_KEY) ? "on" : "off";
 }
 
 async function loadMessaging() {
@@ -55,16 +69,21 @@ async function loadMessaging() {
   return { messaging: messagingSdk.getMessaging(app), messagingSdk };
 }
 
-async function updateServer(method: "POST" | "DELETE", token: string) {
+async function updateServer(
+  method: "POST" | "DELETE",
+  body: { token: string; userId?: string | null }
+) {
   const res = await fetch("/api/push/subscribe", {
     method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) {
-    const json = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(json.error ?? "Could not update notifications");
-  }
+  const json = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    userId?: string | null;
+  };
+  if (!res.ok) throw new Error(json.error ?? "Could not update notifications");
+  return json.userId ?? null;
 }
 
 /** Must be called from a click: browsers only show the permission box then. */
@@ -78,8 +97,17 @@ export async function enablePush(): Promise<PushState> {
   return getPushState();
 }
 
-/** Gets the current token and subscribes it if it is new or has changed. */
-async function syncPushToken() {
+let lastSync: Promise<void> = Promise.resolve();
+
+/** One at a time, so a quick sign-out cannot finish before the sign-in. */
+function syncPushToken() {
+  const next = lastSync.catch(() => {}).then(runSync);
+  lastSync = next;
+  return next;
+}
+
+/** Subscribes this device if its token or the signed-in account changed. */
+async function runSync() {
   const registration = await navigator.serviceWorker.ready;
   const { messaging, messagingSdk } = await loadMessaging();
   // getToken is deprecated in favour of Firebase installation IDs, but topic
@@ -88,19 +116,20 @@ async function syncPushToken() {
     vapidKey: firebaseVapidKey,
     serviceWorkerRegistration: registration,
   });
-  if (token === readToken()) return;
-  await updateServer("POST", token);
-  saveToken(token);
+  const userId = useAuthStore.getState().user?.id ?? null;
+  if (token === read(TOKEN_KEY) && userId === read(USER_KEY)) return;
+  const linked = await updateServer("POST", { token, userId });
+  save(token, linked);
 }
 
-/** Tokens can rotate, so refresh it on page load for people who opted in. */
+/** Runs on page load, sign-in and sign-out for people who opted in. */
 export async function refreshPush() {
   if (getPushState() === "on") await syncPushToken();
 }
 
 export async function disablePush() {
-  const token = readToken();
+  const token = read(TOKEN_KEY);
   if (!token) return;
-  await updateServer("DELETE", token);
-  saveToken(null);
+  await updateServer("DELETE", { token });
+  save(null, null);
 }

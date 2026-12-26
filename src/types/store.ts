@@ -80,6 +80,16 @@ export interface Order {
   status: "Pending" | "Confirmed" | "Dispatched" | "Delivered" | "Cancelled";
 }
 
+/** One line in the header bell. */
+export interface AlertItem {
+  id: string;
+  kind: "order" | "message";
+  title: string;
+  body: string;
+  url: string;
+  at: string;
+}
+
 export interface Coupon {
   id: string;
   code: string;
