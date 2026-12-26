@@ -26,32 +26,8 @@ import { useToastStore } from "@/store/toastStore";
 import type { Product } from "@/types/store";
 import { cn } from "@/lib/utils";
 
-const SWATCHES = [
-  {
-    name: "Graphite",
-    fill: "#3A3A40",
-    lightTile: "#EDEDEA",
-    darkTile: "#18181D",
-  },
-  {
-    name: "Silver",
-    fill: "#C9CCD2",
-    lightTile: "#E4E8EE",
-    darkTile: "#171B22",
-  },
-  {
-    name: "Sand",
-    fill: "#D9C3A0",
-    lightTile: "#EFE6DA",
-    darkTile: "#211C16",
-  },
-];
-
-const SIZES = [
-  { label: "S", sub: "38 mm" },
-  { label: "M", sub: "40 mm" },
-  { label: "L", sub: "42 mm" },
-];
+const LIGHT_TILE = "#EDEDEA";
+const DARK_TILE = "#18181D";
 
 interface ProductDetailClientProps {
   initialProduct?: Product | null;
@@ -82,7 +58,7 @@ export function ProductDetailClient({
       (p) => p.id === idOrSlug || p.slug === idOrSlug
     );
     return (
-      (fromStore && fromStore.colors !== undefined ? fromStore : null) ??
+      (fromStore && fromStore.description ? fromStore : null) ??
       initialProduct ??
       fromStore ??
       products[0]
@@ -105,28 +81,22 @@ export function ProductDetailClient({
 
   const isDark = mounted && theme === "sparkroot-dark";
   const productImages = product.images ?? [];
-  const productColors =
-    product.colors && product.colors.length > 0
-      ? product.colors.map((c) => ({
-        name: c.name,
-        fill: c.hex,
-        lightTile: "#EDEDEA",
-        darkTile: "#18181D",
-      }))
-      : SWATCHES;
-  const productSizes =
-    product.sizes && product.sizes.length > 0
-      ? product.sizes.map((label) => ({ label, sub: "" }))
-      : SIZES;
-  const activeSwatch = productColors[selectedColor] ?? productColors[0];
-  const tileBg = isDark ? activeSwatch.darkTile : activeSwatch.lightTile;
+  const productColors = product.colors ?? [];
+  const productSizes = product.sizes ?? [];
+  const activeColor = productColors[selectedColor] ?? productColors[0];
+  const activeSize = productSizes[selectedSize] ?? productSizes[0];
+  const tileBg = isDark ? DARK_TILE : LIGHT_TILE;
+  const options = {
+    ...(activeColor ? { color: activeColor.name } : {}),
+    ...(activeSize ? { size: activeSize } : {}),
+  };
 
   const handleAddToCart = () => {
     if (product.stock <= 0) {
       showToast(`${product.name} is out of stock`, "danger");
       return;
     }
-    addItem(product.id, qty, product.stock);
+    addItem(product.id, qty, product.stock, options);
     showToast(`${product.name} (${qty}) added to cart`);
   };
 
@@ -135,9 +105,12 @@ export function ProductDetailClient({
       showToast(`${product.name} is out of stock`, "danger");
       return;
     }
-    router.push(
-      `/checkout?buyNow=${encodeURIComponent(product.id)}&qty=${qty}`
-    );
+    const query = new URLSearchParams({
+      buyNow: product.id,
+      qty: String(qty),
+      ...options,
+    });
+    router.push(`/checkout?${query}`);
   };
 
   const accordionItems = [
@@ -272,68 +245,69 @@ export function ProductDetailClient({
               </div>
 
               {/* Colour Swatches */}
-              <div className="space-y-3">
-                <span className="block text-sm font-semibold text-fg">
-                  Colour:{" "}
-                  <span className="font-normal text-muted">
-                    {activeSwatch.name}
+              {activeColor && (
+                <div className="space-y-3">
+                  <span className="block text-sm font-semibold text-fg">
+                    Colour:{" "}
+                    <span className="font-normal text-muted">
+                      {activeColor.name}
+                    </span>
                   </span>
-                </span>
-                <div className="flex items-center gap-2">
-                  {productColors.map((sw, idx) => (
-                    <button
-                      key={`${sw.name}-${idx}`}
-                      type="button"
-                      onClick={() => setSelectedColor(idx)}
-                      aria-label={sw.name}
-                      aria-pressed={selectedColor === idx}
-                      className={cn(
-                        "h-11 w-11 rounded-full border-2 p-1 transition-transform duration-150 hover:scale-105 cursor-pointer",
-                        selectedColor === idx ? "border-fg" : "border-transparent"
-                      )}
-                    >
-                      <span
-                        className="block h-full w-full rounded-full border border-black/15 dark:border-white/15"
-                        style={{ backgroundColor: sw.fill }}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Size Pills */}
-              <div className="space-y-3">
-                <span className="block text-sm font-semibold text-fg">
-                  Option:{" "}
-                  <span className="font-normal text-muted">
-                    {productSizes[selectedSize]?.label}
-                    {productSizes[selectedSize]?.sub
-                      ? ` (${productSizes[selectedSize]?.sub})`
-                      : ""}
-                  </span>
-                </span>
-                <div className="flex flex-wrap gap-2.5">
-                  {productSizes.map((sz, idx) => {
-                    const active = selectedSize === idx;
-                    return (
+                  <div className="flex items-center gap-2">
+                    {productColors.map((sw, idx) => (
                       <button
-                        key={sz.label}
+                        key={`${sw.name}-${idx}`}
                         type="button"
-                        onClick={() => setSelectedSize(idx)}
-                        aria-pressed={active}
+                        onClick={() => setSelectedColor(idx)}
+                        aria-label={sw.name}
+                        aria-pressed={selectedColor === idx}
                         className={cn(
-                          "min-w-[72px] h-12 px-4 rounded-[14px] border-[1.5px] text-[15px] font-semibold transition-all duration-150 cursor-pointer",
-                          active
-                            ? "border-accent bg-accent text-accent-fg"
-                            : "border-line bg-card text-fg hover:border-fg"
+                          "h-11 w-11 rounded-full border-2 p-1 transition-transform duration-150 hover:scale-105 cursor-pointer",
+                          selectedColor === idx ? "border-fg" : "border-transparent"
                         )}
                       >
-                        {sz.label}
+                        <span
+                          className="block h-full w-full rounded-full border border-black/15 dark:border-white/15"
+                          style={{ backgroundColor: sw.hex }}
+                        />
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* Size Pills */}
+              {activeSize && (
+                <div className="space-y-3">
+                  <span className="block text-sm font-semibold text-fg">
+                    Size:{" "}
+                    <span className="font-normal text-muted">
+                      {activeSize}
+                    </span>
+                  </span>
+                  <div className="flex flex-wrap gap-2.5">
+                    {productSizes.map((sz, idx) => {
+                      const active = selectedSize === idx;
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setSelectedSize(idx)}
+                          aria-pressed={active}
+                          className={cn(
+                            "min-w-[72px] h-12 px-4 rounded-[14px] border-[1.5px] text-[15px] font-semibold transition-all duration-150 cursor-pointer",
+                            active
+                              ? "border-accent bg-accent text-accent-fg"
+                              : "border-line bg-card text-fg hover:border-fg"
+                          )}
+                        >
+                          {sz}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Qty + Buy Now + Add to Cart Icon */}
               <div className="flex flex-wrap items-center gap-3">

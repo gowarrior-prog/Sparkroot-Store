@@ -34,7 +34,7 @@ export async function PATCH(
         repliedAt: new Date(),
       },
     });
-    notifyMessageReply(updated.userId, updated.subject);
+    notifyMessageReply(updated);
 
     return NextResponse.json({
       id: updated.id,

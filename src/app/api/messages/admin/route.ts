@@ -50,7 +50,7 @@ export async function POST(req: Request) {
       },
     });
 
-    notifyMessageReply(created.userId, created.subject);
+    notifyMessageReply(created);
 
     return NextResponse.json(
       {

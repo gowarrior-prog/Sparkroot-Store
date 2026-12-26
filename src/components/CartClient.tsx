@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
 import { calculateCartTotals } from "@/lib/calculations";
+import { formatOptions } from "@/lib/productOptions";
 import { useAdminStore } from "@/store/adminStore";
 import { useCartStore } from "@/store/cartStore";
 import { useToastStore } from "@/store/toastStore";
@@ -104,19 +105,20 @@ export function CartClient() {
                 </div>
 
                 <div className="border-t border-line">
-                  {lines.map(({ product, quantity }) => (
+                  {lines.map(({ key, product, quantity, color, size }) => (
                     <CartItemRow
-                      key={product.id}
+                      key={key}
                       product={product}
+                      options={formatOptions({ color, size })}
                       quantity={quantity}
                       onDecrement={() =>
-                        updateQuantity(product.id, quantity - 1, product.stock)
+                        updateQuantity(key, quantity - 1, product.stock)
                       }
                       onIncrement={() =>
-                        updateQuantity(product.id, quantity + 1, product.stock)
+                        updateQuantity(key, quantity + 1, product.stock)
                       }
                       onRemove={() => {
-                        removeItem(product.id);
+                        removeItem(key);
                         showToast(`Removed ${product.name} from cart`);
                       }}
                     />

@@ -1,4 +1,14 @@
 import { NextResponse } from "next/server";
+import {
+  createGuestMessageToken,
+  getGuestToken,
+  getGuestTokenHash,
+  GUEST_MSG_COOKIE,
+  guestMessageCookieOptions,
+  hashGuestMessageToken,
+} from "@/lib/guestMessageToken";
+import { missingOption, resolveOptions } from "@/lib/productOptions";
+import { parseProductColors } from "@/lib/productQueries";
 import { rateLimit } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/authGuard";
@@ -25,13 +35,15 @@ function mapOrderStatus(s: OrderStatus) {
 export async function GET() {
   try {
     const authUser = await getAuthenticatedUser();
-    if (!authUser) {
+    const guestTokenHash = authUser ? null : await getGuestTokenHash();
+    if (!authUser && !guestTokenHash) {
       return NextResponse.json({ orders: [] });
     }
 
     const rows = await prisma.order.findMany({
-      where:
-        authUser.role === "ADMIN"
+      where: !authUser
+        ? { guestTokenHash }
+        : authUser.role === "ADMIN"
           ? undefined
           : {
               OR: [{ userId: authUser.id }, { email: authUser.email }],
@@ -54,6 +66,8 @@ export async function GET() {
         name: it.name,
         price: it.price,
         quantity: it.quantity,
+        color: it.color ?? undefined,
+        size: it.size ?? undefined,
       })),
       subtotal: o.subtotal,
       discount: o.discount,
@@ -111,7 +125,14 @@ export async function POST(req: Request) {
             in: requestedItems.map((i) => i.productId),
           },
         },
-        select: { id: true, name: true, price: true, stock: true },
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          stock: true,
+          colors: true,
+          sizes: true,
+        },
       }),
       prisma.storeSettings.findUnique({
         where: { id: "default" },
@@ -125,6 +146,8 @@ export async function POST(req: Request) {
       name: string;
       price: number;
       quantity: number;
+      color?: string;
+      size?: string;
     }> = [];
     for (const reqItem of requestedItems) {
       const dbProd = productById.get(reqItem.productId);
@@ -140,11 +163,23 @@ export async function POST(req: Request) {
           { status: 409 }
         );
       }
+      const productOptions = {
+        colors: parseProductColors(dbProd.colors),
+        sizes: dbProd.sizes,
+      };
+      const missing = missingOption(productOptions, reqItem);
+      if (missing) {
+        return NextResponse.json(
+          { error: `Choose a ${missing} for ${dbProd.name}` },
+          { status: 400 }
+        );
+      }
       verifiedItems.push({
         productId: dbProd.id,
         name: dbProd.name,
         price: dbProd.price,
         quantity: reqItem.quantity,
+        ...resolveOptions(productOptions, reqItem),
       });
     }
 
@@ -161,6 +196,10 @@ export async function POST(req: Request) {
     const total = Math.max(0, subtotal - discount + deliveryFee);
 
     let userId = (await getAuthenticatedUser())?.id;
+    // Guests can follow the order from this browser without an account
+    const guestToken = userId
+      ? null
+      : ((await getGuestToken()) ?? createGuestMessageToken());
     if (!userId && data.email) {
       // Anyone can type any email here, so never change an existing account
       const user = await prisma.user.upsert({
@@ -192,6 +231,7 @@ export async function POST(req: Request) {
         data: {
           orderNumber,
           userId,
+          guestTokenHash: guestToken ? hashGuestMessageToken(guestToken) : null,
           customerName: safeName,
           phone: data.phone,
           email: data.email || null,
@@ -214,7 +254,7 @@ export async function POST(req: Request) {
 
     notifyNewOrder(created);
 
-    return NextResponse.json(
+    const res = NextResponse.json(
       {
         order: {
           id: created.orderNumber,
@@ -230,6 +270,8 @@ export async function POST(req: Request) {
             name: it.name,
             price: it.price,
             quantity: it.quantity,
+            color: it.color ?? undefined,
+            size: it.size ?? undefined,
           })),
           subtotal: created.subtotal,
           discount: created.discount,
@@ -241,6 +283,10 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
+    if (guestToken) {
+      res.cookies.set(GUEST_MSG_COOKIE, guestToken, guestMessageCookieOptions());
+    }
+    return res;
   } catch (error) {
     if (error instanceof OutOfStockError) {
       return NextResponse.json({ error: error.message }, { status: 409 });

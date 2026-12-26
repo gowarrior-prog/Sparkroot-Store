@@ -5,11 +5,13 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { NotificationsButton } from "@/components/NotificationsButton";
 import { PageHeader } from "@/components/PageHeader";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
+import { formatOptions, lineKey } from "@/lib/productOptions";
 import { useOrdersStore } from "@/store/ordersStore";
 import { useAdminStore } from "@/store/adminStore";
 import { useToastStore } from "@/store/toastStore";
@@ -113,6 +115,11 @@ export function OrdersClient() {
         />
 
         <section className="mx-auto max-w-[1200px] px-6 pt-5 space-y-7">
+          <NotificationsButton
+            promptOnly
+            className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-yellow text-[#0B0B0C] text-sm font-semibold"
+          />
+
           {/* Tabs */}
           <div role="tablist" className="flex flex-wrap gap-2.5">
             {tabs.map((t) => {
@@ -199,7 +206,7 @@ export function OrdersClient() {
                         );
                         return (
                           <div
-                            key={`${order.id}-${item.productId}`}
+                            key={`${order.id}-${lineKey(item)}`}
                             className="flex items-center gap-3.5"
                           >
                             <span className="w-13 h-13 shrink-0 rounded-[14px] bg-tile grid place-items-center">
@@ -210,6 +217,11 @@ export function OrdersClient() {
                             </span>
                             <span className="flex-1 min-w-0 truncate text-[15px] font-medium text-fg">
                               {item.name}
+                              {formatOptions(item) && (
+                                <span className="block truncate text-[13px] font-normal text-muted">
+                                  {formatOptions(item)}
+                                </span>
+                              )}
                             </span>
                             <span className="text-sm text-muted whitespace-nowrap">
                               {item.quantity} pc · {formatPKR(item.price)}

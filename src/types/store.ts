@@ -45,7 +45,8 @@ export interface Product {
 
 export interface CartItem {
   productId: string;
-  variantId?: string;
+  color?: string;
+  size?: string;
   quantity: number;
 }
 
@@ -71,6 +72,8 @@ export interface Order {
     name: string;
     price: number;
     quantity: number;
+    color?: string;
+    size?: string;
   }>;
   subtotal: number;
   discount: number;

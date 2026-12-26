@@ -9,6 +9,7 @@ import type { Product } from "@/types/store";
 
 interface CartItemRowProps {
   product: Product;
+  options?: string;
   quantity: number;
   onDecrement: () => void;
   onIncrement: () => void;
@@ -17,6 +18,7 @@ interface CartItemRowProps {
 
 export function CartItemRow({
   product,
+  options,
   quantity,
   onDecrement,
   onIncrement,
@@ -40,7 +42,9 @@ export function CartItemRow({
           >
             {product.name}
           </Link>
-          <span className="text-sm text-muted">{product.category}</span>
+          <span className="text-sm text-muted">
+            {options || product.category}
+          </span>
           <span className="text-sm text-muted tabular-nums">
             {formatPKR(product.price)} each
           </span>

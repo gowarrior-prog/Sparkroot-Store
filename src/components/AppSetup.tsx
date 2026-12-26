@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { playChime, unlockChime } from "@/lib/chime";
 import { refreshPush } from "@/lib/pushClient";
-import { countUnread, useAlertsStore } from "@/store/alertsStore";
+import { countUnread, useAlertsStore, wasGuest } from "@/store/alertsStore";
 import { useAuthStore } from "@/store/authStore";
 
 const CHECK_EVERY_MS = 30_000;
@@ -15,6 +15,8 @@ const CHECK_EVERY_MS = 30_000;
 export function AppSetup() {
   const authChecked = useAuthStore((s) => s.authChecked);
   const userId = useAuthStore((s) => s.user?.id ?? null);
+  const isGuest = useAlertsStore((s) => s.isGuest);
+  const setGuest = useAlertsStore((s) => s.setGuest);
   const load = useAlertsStore((s) => s.load);
   const reset = useAlertsStore((s) => s.reset);
   const unread = useAlertsStore(countUnread);
@@ -50,7 +52,12 @@ export function AppSetup() {
   }, [authChecked, userId]);
 
   useEffect(() => {
-    if (!userId) {
+    if (wasGuest()) setGuest(true);
+  }, [setGuest]);
+
+  useEffect(() => {
+    if (!authChecked) return;
+    if (!userId && !isGuest) {
       reset();
       return;
     }
@@ -64,7 +71,7 @@ export function AppSetup() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [userId, load, reset]);
+  }, [authChecked, userId, isGuest, load, reset]);
 
   // Number on the installed app's icon, where the device supports it
   useEffect(() => {

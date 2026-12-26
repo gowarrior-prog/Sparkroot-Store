@@ -1,7 +1,11 @@
 import "server-only";
 import { after } from "next/server";
 import type { OrderStatus } from "@prisma/client";
-import { pushToUsers, type PushMessage } from "@/lib/firebaseAdmin";
+import {
+  pushToOwners,
+  type PushMessage,
+  type PushOwner,
+} from "@/lib/firebaseAdmin";
 import { formatPKR } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 
@@ -32,12 +36,12 @@ export function customerOrderMessage(
   };
 }
 
-async function getAdminIds() {
+async function getAdmins(): Promise<PushOwner[]> {
   const admins = await prisma.user.findMany({
     where: { role: "ADMIN" },
     select: { id: true },
   });
-  return admins.map((a) => a.id);
+  return admins.map((a) => ({ userId: a.id, guestTokenHash: null }));
 }
 
 /** Runs once the response is sent, so notifications never slow a request. */
@@ -58,7 +62,7 @@ export function notifyNewOrder(order: {
   total: number;
 }) {
   afterResponse(async () => {
-    await pushToUsers(await getAdminIds(), {
+    await pushToOwners(await getAdmins(), {
       title: "New order",
       body: `#${order.orderNumber} from ${order.customerName}, ${formatPKR(order.total)}`,
       url: ADMIN_ORDERS_URL,
@@ -67,20 +71,19 @@ export function notifyNewOrder(order: {
 }
 
 export function notifyOrderStatus(
-  order: { orderNumber: string; customerName: string; userId: string | null },
+  order: PushOwner & { orderNumber: string; customerName: string },
   status: OrderStatus,
   changedByAdmin: boolean
 ) {
   afterResponse(async () => {
     if (changedByAdmin) {
-      if (!order.userId) return;
-      await pushToUsers(
-        [order.userId],
+      await pushToOwners(
+        [order],
         customerOrderMessage(order.orderNumber, status)
       );
       return;
     }
-    await pushToUsers(await getAdminIds(), {
+    await pushToOwners(await getAdmins(), {
       title: "Order cancelled by customer",
       body: `#${order.orderNumber} from ${order.customerName}`,
       url: ADMIN_ORDERS_URL,
@@ -90,7 +93,7 @@ export function notifyOrderStatus(
 
 export function notifyNewMessage(message: { name: string; subject: string }) {
   afterResponse(async () => {
-    await pushToUsers(await getAdminIds(), {
+    await pushToOwners(await getAdmins(), {
       title: "New message",
       body: `${message.name}: ${message.subject}`,
       url: ADMIN_MESSAGES_URL,
@@ -98,12 +101,11 @@ export function notifyNewMessage(message: { name: string; subject: string }) {
   });
 }
 
-export function notifyMessageReply(userId: string | null, subject: string) {
-  if (!userId) return;
+export function notifyMessageReply(message: PushOwner & { subject: string }) {
   afterResponse(() =>
-    pushToUsers([userId], {
+    pushToOwners([message], {
       title: "New message from SparkRoot",
-      body: subject,
+      body: message.subject,
       url: "/messages",
     })
   );

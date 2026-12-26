@@ -63,7 +63,11 @@ export function ProductCard({
   };
 
   const handleBuyNow = () => {
-    router.push(`/product/${product.id}`);
+    if (product.stock <= 0) {
+      showToast(`${product.name} is out of stock`, "danger");
+      return;
+    }
+    router.push(`/checkout?buyNow=${encodeURIComponent(product.id)}&qty=1`);
   };
 
   const handleWishlist = () => {
@@ -182,7 +186,7 @@ export function ProductCard({
         </button>
       </div>
 
-      {/* Buy Now Button → Product Detail Page */}
+      {/* Buy Now Button → Checkout, without touching the cart */}
       <button
         type="button"
         onClick={handleBuyNow}

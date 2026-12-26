@@ -154,7 +154,7 @@ export function AlertsBell({
             <p className="px-3 py-3 text-sm text-muted">
               {signedIn
                 ? "Nothing new yet. Order updates and messages will show here."
-                : "Sign in to see your order updates and messages here."}
+                : "Order updates and replies to your messages will show here."}
             </p>
           )}
 

@@ -11,10 +11,12 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { NotificationsButton } from "@/components/NotificationsButton";
 import { PageHeader } from "@/components/PageHeader";
 import { useZodForm } from "@/hooks/useZodForm";
 import { contactSchema, type ContactInput } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
+import { startGuestAlerts } from "@/store/alertsStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
 import type { ContactMessage } from "@/types/store";
@@ -101,6 +103,7 @@ export function ContactClient() {
     }
 
     setSent(true);
+    startGuestAlerts();
     showToast("Message sent to SparkRoot");
     form.reset();
     const next = await fetchMyMessages();
@@ -173,8 +176,13 @@ export function ContactClient() {
                 </h3>
                 <p className="text-base leading-relaxed text-muted">
                   We will reply to you soon. For anything urgent, send us a
-                  WhatsApp message.
+                  WhatsApp message. Our reply shows on the bell above and in
+                  Messages, in this browser. No account needed.
                 </p>
+                <NotificationsButton
+                  promptOnly
+                  className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-yellow text-[#0B0B0C] text-[15px] font-semibold"
+                />
                 <button
                   type="button"
                   onClick={() => setSent(false)}

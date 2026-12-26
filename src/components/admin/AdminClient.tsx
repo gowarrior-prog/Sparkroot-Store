@@ -33,6 +33,7 @@ import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { ActiveUsersCard } from "@/components/admin/ActiveUsersCard";
 import { PushPanel } from "@/components/admin/PushPanel";
 import { formatPKR } from "@/lib/format";
+import { formatOptions, lineKey } from "@/lib/productOptions";
 import { calculateOrderStats } from "@/lib/calculations";
 import { convertFileToWebp, PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
 import { sanitizeClientText } from "@/lib/security/dompurify";
@@ -1763,11 +1764,17 @@ export function AdminClient() {
                             </p>
                             {o.items.map((it) => (
                               <p
-                                key={it.productId}
+                                key={lineKey(it)}
                                 className="flex justify-between"
                               >
                                 <span>
                                   {it.name} × {it.quantity}
+                                  {formatOptions(it) && (
+                                    <span className="font-semibold">
+                                      {" "}
+                                      ({formatOptions(it)})
+                                    </span>
+                                  )}
                                 </span>
                                 <span className="font-semibold">
                                   {formatPKR(it.price * it.quantity)}

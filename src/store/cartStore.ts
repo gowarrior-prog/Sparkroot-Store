@@ -2,14 +2,21 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { lineKey, type ChosenOptions } from "@/lib/productOptions";
 import type { CartItem } from "@/types/store";
 
 interface CartState {
   items: CartItem[];
-  addItem: (productId: string, quantity?: number, maxStock?: number) => void;
-  removeItem: (productId: string) => void;
-  updateQuantity: (
+  addItem: (
     productId: string,
+    quantity?: number,
+    maxStock?: number,
+    options?: ChosenOptions
+  ) => void;
+  /** `key` comes from lineKey(). */
+  removeItem: (key: string) => void;
+  updateQuantity: (
+    key: string,
     quantity: number,
     maxStock?: number
   ) => void;
@@ -20,10 +27,11 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
-      addItem: (productId, quantity = 1, maxStock) => {
+      addItem: (productId, quantity = 1, maxStock, options = {}) => {
         if (maxStock !== undefined && maxStock <= 0) return;
         const current = get().items;
-        const existing = current.find((i) => i.productId === productId);
+        const key = lineKey({ productId, ...options });
+        const existing = current.find((i) => lineKey(i) === key);
         if (existing) {
           const nextQty =
             maxStock !== undefined
@@ -31,7 +39,7 @@ export const useCartStore = create<CartState>()(
               : existing.quantity + quantity;
           set({
             items: current.map((i) =>
-              i.productId === productId ? { ...i, quantity: nextQty } : i
+              lineKey(i) === key ? { ...i, quantity: nextQty } : i
             ),
           });
         } else {
@@ -39,23 +47,23 @@ export const useCartStore = create<CartState>()(
             maxStock !== undefined
               ? Math.min(maxStock, Math.max(1, quantity))
               : Math.max(1, quantity);
-          set({ items: [...current, { productId, quantity: initQty }] });
+          set({ items: [...current, { productId, ...options, quantity: initQty }] });
         }
       },
-      removeItem: (productId) =>
+      removeItem: (key) =>
         set({
-          items: get().items.filter((i) => i.productId !== productId),
+          items: get().items.filter((i) => lineKey(i) !== key),
         }),
-      updateQuantity: (productId, quantity, maxStock) => {
+      updateQuantity: (key, quantity, maxStock) => {
         if (quantity <= 0) {
-          get().removeItem(productId);
+          get().removeItem(key);
           return;
         }
         const clamped =
           maxStock !== undefined ? Math.min(maxStock, quantity) : quantity;
         set({
           items: get().items.map((i) =>
-            i.productId === productId ? { ...i, quantity: clamped } : i
+            lineKey(i) === key ? { ...i, quantity: clamped } : i
           ),
         });
       },
@@ -64,9 +72,10 @@ export const useCartStore = create<CartState>()(
     {
       name: "sparkroot-cart",
       partialize: (state) => ({
-        items: state.items.map(({ productId, variantId, quantity }) => ({
+        items: state.items.map(({ productId, color, size, quantity }) => ({
           productId,
-          ...(variantId ? { variantId } : {}),
+          ...(color ? { color } : {}),
+          ...(size ? { size } : {}),
           quantity,
         })),
       }),

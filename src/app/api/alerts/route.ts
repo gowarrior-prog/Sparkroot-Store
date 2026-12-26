@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireAuth, type AuthenticatedDbUser } from "@/lib/authGuard";
+import { getAuthenticatedUser, type AuthenticatedDbUser } from "@/lib/authGuard";
 import { formatPKR } from "@/lib/format";
+import { getGuestTokenHash } from "@/lib/guestMessageToken";
 import { prisma } from "@/lib/prisma";
 import {
   ADMIN_MESSAGES_URL,
@@ -66,11 +67,36 @@ async function adminAlerts(): Promise<AlertItem[]> {
   ];
 }
 
-async function customerAlerts(user: AuthenticatedDbUser): Promise<AlertItem[]> {
-  const [orders, messages] = await Promise.all([
+/** Messages from the store, for an account or for a guest's own messages. */
+async function replyAlerts(
+  owner: { userId: string } | { userId: null; guestTokenHash: string }
+): Promise<AlertItem[]> {
+  const messages = await prisma.contactMessage.findMany({
+    where: { ...owner, repliedAt: { not: null } },
+    orderBy: { repliedAt: "desc" },
+    take: LIMIT,
+    select: { id: true, subject: true, repliedAt: true, createdAt: true },
+  });
+  return messages.map((m) => ({
+    id: `message:${m.id}`,
+    kind: "message" as const,
+    title: "New message from SparkRoot",
+    body: m.subject,
+    url: "/messages",
+    at: (m.repliedAt ?? m.createdAt).toISOString(),
+  }));
+}
+
+async function customerAlerts(
+  user: AuthenticatedDbUser | null,
+  guestTokenHash: string
+): Promise<AlertItem[]> {
+  const [orders, replies] = await Promise.all([
     prisma.order.findMany({
       where: {
-        OR: [{ userId: user.id }, { email: user.email }],
+        ...(user
+          ? { OR: [{ userId: user.id }, { email: user.email }] }
+          : { guestTokenHash }),
         // Placing an order is not news to the person who placed it
         status: { not: "PENDING" },
       },
@@ -78,12 +104,9 @@ async function customerAlerts(user: AuthenticatedDbUser): Promise<AlertItem[]> {
       take: LIMIT,
       select: { orderNumber: true, status: true, updatedAt: true },
     }),
-    prisma.contactMessage.findMany({
-      where: { userId: user.id, repliedAt: { not: null } },
-      orderBy: { repliedAt: "desc" },
-      take: LIMIT,
-      select: { id: true, subject: true, repliedAt: true, createdAt: true },
-    }),
+    replyAlerts(
+      user ? { userId: user.id } : { userId: null, guestTokenHash }
+    ),
   ]);
   return [
     ...orders.map((o) => ({
@@ -92,27 +115,26 @@ async function customerAlerts(user: AuthenticatedDbUser): Promise<AlertItem[]> {
       ...customerOrderMessage(o.orderNumber, o.status),
       at: o.updatedAt.toISOString(),
     })),
-    ...messages.map((m) => ({
-      id: `message:${m.id}`,
-      kind: "message" as const,
-      title: "New message from SparkRoot",
-      body: m.subject,
-      url: "/messages",
-      at: (m.repliedAt ?? m.createdAt).toISOString(),
-    })),
+    ...replies,
   ];
 }
 
 /** Recent order and message news for the bell in the header. */
 export async function GET() {
-  const auth = await requireAuth();
-  if (auth.response) return auth.response;
+  const user = await getAuthenticatedUser();
+  const guestTokenHash = user ? null : await getGuestTokenHash();
+  if (!user && !guestTokenHash) {
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 }
+    );
+  }
 
   try {
     const alerts =
-      auth.user.role === "ADMIN"
+      user?.role === "ADMIN"
         ? await adminAlerts()
-        : await customerAlerts(auth.user);
+        : await customerAlerts(user, guestTokenHash ?? "");
     alerts.sort((a, b) => b.at.localeCompare(a.at));
     return NextResponse.json({ alerts: alerts.slice(0, LIMIT) });
   } catch (error) {

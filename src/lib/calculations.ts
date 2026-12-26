@@ -1,3 +1,8 @@
+import {
+  lineKey,
+  resolveOptions,
+  type ChosenOptions,
+} from "@/lib/productOptions";
 import type {
   CartItem,
   Order,
@@ -5,7 +10,8 @@ import type {
   StoreSettings,
 } from "@/types/store";
 
-export interface CartLine {
+export interface CartLine extends ChosenOptions {
+  key: string;
   product: Product;
   quantity: number;
   lineTotal: number;
@@ -32,6 +38,8 @@ export function calculateCartTotals(
     if (!product || product.stock <= 0) continue;
     const qty = Math.min(product.stock, Math.max(1, item.quantity));
     lines.push({
+      key: lineKey(item),
+      ...resolveOptions(product, item),
       product,
       quantity: qty,
       lineTotal: product.price * qty,

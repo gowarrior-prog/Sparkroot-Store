@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedUser } from "@/lib/authGuard";
 import { getPushMessaging, PUSH_TOPIC } from "@/lib/firebaseAdmin";
+import { getGuestTokenHash } from "@/lib/guestMessageToken";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rateLimit";
 
@@ -55,11 +56,13 @@ async function changeSubscription(req: Request, subscribe: boolean) {
       );
     }
     // Saved only after Firebase accepted the token, so fakes are never stored
-    if (linkedUserId) {
+    const guestTokenHash = subscribe ? await getGuestTokenHash() : null;
+    if (linkedUserId || guestTokenHash) {
+      const owner = { userId: linkedUserId, guestTokenHash };
       await prisma.pushDevice.upsert({
         where: { token },
-        create: { token, userId: linkedUserId },
-        update: { userId: linkedUserId },
+        create: { token, ...owner },
+        update: owner,
       });
     }
     return NextResponse.json({ ok: true, userId: linkedUserId });

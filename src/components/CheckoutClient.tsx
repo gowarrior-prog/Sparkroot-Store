@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Banknote, Lock, Moon, Sun } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { PageHeader } from "@/components/PageHeader";
@@ -10,16 +10,61 @@ import { OrderSummaryCard } from "@/components/OrderSummaryCard";
 import { ProductArt } from "@/components/ProductArt";
 import { formatPKR } from "@/lib/format";
 import { calculateCartTotals } from "@/lib/calculations";
+import {
+  missingOption,
+  resolveOptions,
+  type ChosenOptions,
+} from "@/lib/productOptions";
 import { useMounted } from "@/hooks/useMounted";
 import { useZodForm } from "@/hooks/useZodForm";
 import { checkoutSchema, type CheckoutInput } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
 import { useCartStore } from "@/store/cartStore";
+import { startGuestAlerts } from "@/store/alertsStore";
 import { useOrdersStore } from "@/store/ordersStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
 import type { CartItem } from "@/types/store";
+
+function OptionSelect({
+  label,
+  productName,
+  options,
+  value,
+  showError,
+  onChange,
+}: {
+  label: string;
+  productName: string;
+  options: string[];
+  value?: string;
+  showError: boolean;
+  onChange: (value: string) => void;
+}) {
+  if (options.length === 0) return null;
+  return (
+    <select
+      aria-label={`${label} for ${productName}`}
+      aria-invalid={showError && !value}
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value)}
+      className={cn(
+        "h-9 max-w-full rounded-[10px] border-[1.5px] bg-card px-2 text-[13px] text-fg focus:outline-none focus:border-fg cursor-pointer",
+        showError && !value ? "border-danger" : "border-line"
+      )}
+    >
+      <option value="" disabled>
+        {label}
+      </option>
+      {[...new Set(options)].map((name) => (
+        <option key={name} value={name}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 export function CheckoutClient() {
   const router = useRouter();
@@ -36,17 +81,20 @@ export function CheckoutClient() {
   const addOrder = useOrdersStore((s) => s.addOrder);
   const showToast = useToastStore((s) => s.showToast);
 
+  // Not window.location: it still holds the previous page's address while
+  // this page first renders after a click on "Buy now"
+  const searchParams = useSearchParams();
   const buyNowItem = useMemo<CartItem | null>(() => {
-    if (!mounted) return null;
-    const params = new URLSearchParams(window.location.search);
-    const buyNowId = params.get("buyNow");
+    const buyNowId = searchParams.get("buyNow");
     if (!buyNowId) return null;
-    const qtyRaw = Number(params.get("qty") || "1");
+    const qtyRaw = Number(searchParams.get("qty") || "1");
     return {
       productId: buyNowId,
+      color: searchParams.get("color") ?? undefined,
+      size: searchParams.get("size") ?? undefined,
       quantity: Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.floor(qtyRaw) : 1,
     };
-  }, [mounted]);
+  }, [searchParams]);
 
   const form = useZodForm<CheckoutInput>({
     schema: checkoutSchema,
@@ -66,7 +114,11 @@ export function CheckoutClient() {
     [buyNowItem, items]
   );
 
-  const { lines, subtotal, deliveryFee, total } = useMemo(
+  // Colours and sizes picked here, for lines added without choosing
+  const [picked, setPicked] = useState<Record<string, ChosenOptions>>({});
+  const [showMissing, setShowMissing] = useState(false);
+
+  const { lines: cartLines, subtotal, deliveryFee, total } = useMemo(
     () =>
       mounted
         ? calculateCartTotals(checkoutItems, products, settings)
@@ -78,11 +130,26 @@ export function CheckoutClient() {
         },
     [checkoutItems, mounted, products, settings]
   );
+  const lines = cartLines.map((l) => ({
+    ...l,
+    ...resolveOptions(l.product, { ...l, ...picked[l.key] }),
+  }));
 
   const onSubmit = form.handleSubmit(async (data) => {
     if (lines.length === 0) {
       showToast("Your cart is empty", "danger");
       return;
+    }
+    for (const line of lines) {
+      const missing = missingOption(line.product, line);
+      if (missing) {
+        setShowMissing(true);
+        showToast(`Choose a ${missing} for ${line.product.name}`, "danger");
+        document
+          .getElementById("checkout-items")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
     }
 
     try {
@@ -94,6 +161,8 @@ export function CheckoutClient() {
           items: lines.map((l) => ({
             productId: l.product.id,
             quantity: l.quantity,
+            color: l.color,
+            size: l.size,
           })),
         }),
       });
@@ -116,6 +185,7 @@ export function CheckoutClient() {
       }
 
       addOrder(json.order);
+      startGuestAlerts();
       if (!buyNowItem) {
         clearCart();
       }
@@ -393,9 +463,12 @@ export function CheckoutClient() {
                   </div>
                 }
               >
-                <div className="flex flex-col gap-4 pb-4 border-b border-line">
-                  {lines.map(({ product, quantity }) => (
-                    <div key={product.id} className="flex items-center gap-4">
+                <div
+                  id="checkout-items"
+                  className="flex flex-col gap-4 pb-4 border-b border-line"
+                >
+                  {lines.map(({ key, product, quantity, color, size }) => (
+                    <div key={key} className="flex items-center gap-4">
                       <div className="relative shrink-0 w-[68px] h-[68px] rounded-[16px] bg-tile grid place-items-center">
                         <ProductArt
                           svgKey={product.svgKey}
@@ -412,6 +485,34 @@ export function CheckoutClient() {
                         <p className="text-[13px] text-muted">
                           {product.category}
                         </p>
+                        <div className="mt-1.5 flex flex-wrap gap-2">
+                          <OptionSelect
+                            label="Colour"
+                            productName={product.name}
+                            options={(product.colors ?? []).map((c) => c.name)}
+                            value={color}
+                            showError={showMissing}
+                            onChange={(value) =>
+                              setPicked((prev) => ({
+                                ...prev,
+                                [key]: { ...prev[key], color: value },
+                              }))
+                            }
+                          />
+                          <OptionSelect
+                            label="Size"
+                            productName={product.name}
+                            options={product.sizes ?? []}
+                            value={size}
+                            showError={showMissing}
+                            onChange={(value) =>
+                              setPicked((prev) => ({
+                                ...prev,
+                                [key]: { ...prev[key], size: value },
+                              }))
+                            }
+                          />
+                        </div>
                       </div>
                       <span className="text-[15px] font-medium tabular-nums text-fg">
                         {formatPKR(product.price * quantity)}

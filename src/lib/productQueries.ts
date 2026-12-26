@@ -20,6 +20,8 @@ export const PRODUCT_CARD_SELECT = {
   svgKey: true,
   images: true,
   stock: true,
+  colors: true,
+  sizes: true,
   category: {
     select: {
       name: true,
@@ -30,8 +32,6 @@ export const PRODUCT_CARD_SELECT = {
 
 export const PRODUCT_FULL_SELECT = {
   ...PRODUCT_CARD_SELECT,
-  colors: true,
-  sizes: true,
   description: true,
 } satisfies Prisma.ProductSelect;
 
@@ -65,6 +65,8 @@ export function mapCardProduct(p: CardRow): Product {
     darkTileBg: p.darkTileBg,
     svgKey: p.svgKey,
     images: p.images && p.images.length > 0 ? [p.images[0]] : [],
+    colors: parseProductColors(p.colors),
+    sizes: p.sizes ?? [],
     description: "",
     stock: p.stock,
   };
@@ -74,8 +76,6 @@ export function mapFullProduct(p: FullRow): Product {
   return {
     ...mapCardProduct(p),
     images: p.images ?? [],
-    colors: parseProductColors(p.colors),
-    sizes: p.sizes ?? [],
     description: p.description,
   };
 }
@@ -165,7 +165,7 @@ async function queryProductsUncached(params: ProductQueryParams) {
 
 export const getCachedProducts = unstable_cache(
   async (params: ProductQueryParams) => queryProductsUncached(params),
-  ["products-list-v1"],
+  ["products-list-v2"],
   {
     tags: [PRODUCTS_CACHE_TAG],
     revalidate: 60,

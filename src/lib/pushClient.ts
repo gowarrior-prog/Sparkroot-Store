@@ -100,14 +100,14 @@ export async function enablePush(): Promise<PushState> {
 let lastSync: Promise<void> = Promise.resolve();
 
 /** One at a time, so a quick sign-out cannot finish before the sign-in. */
-function syncPushToken() {
-  const next = lastSync.catch(() => {}).then(runSync);
+function syncPushToken(force = false) {
+  const next = lastSync.catch(() => {}).then(() => runSync(force));
   lastSync = next;
   return next;
 }
 
 /** Subscribes this device if its token or the signed-in account changed. */
-async function runSync() {
+async function runSync(force: boolean) {
   const registration = await navigator.serviceWorker.ready;
   const { messaging, messagingSdk } = await loadMessaging();
   // getToken is deprecated in favour of Firebase installation IDs, but topic
@@ -117,7 +117,8 @@ async function runSync() {
     serviceWorkerRegistration: registration,
   });
   const userId = useAuthStore.getState().user?.id ?? null;
-  if (token === read(TOKEN_KEY) && userId === read(USER_KEY)) return;
+  const upToDate = token === read(TOKEN_KEY) && userId === read(USER_KEY);
+  if (upToDate && !force) return;
   const linked = await updateServer("POST", { token, userId });
   save(token, linked);
 }
@@ -125,6 +126,11 @@ async function runSync() {
 /** Runs on page load, sign-in and sign-out for people who opted in. */
 export async function refreshPush() {
   if (getPushState() === "on") await syncPushToken();
+}
+
+/** After a guest orders or writes to us, so news can reach this device too. */
+export async function linkGuest() {
+  if (getPushState() === "on") await syncPushToken(true);
 }
 
 export async function disablePush() {

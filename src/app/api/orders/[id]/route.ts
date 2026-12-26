@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/authGuard";
+import { getAuthenticatedUser } from "@/lib/authGuard";
+import { getGuestTokenHash } from "@/lib/guestMessageToken";
 import { notifyOrderStatus } from "@/lib/storeEvents";
 import type { OrderStatus } from "@prisma/client";
 
@@ -17,8 +18,14 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAuth();
-    if (auth.response) return auth.response;
+    const user = await getAuthenticatedUser();
+    const guestTokenHash = user ? null : await getGuestTokenHash();
+    if (!user && !guestTokenHash) {
+      return NextResponse.json(
+        { error: "Authentication required" },
+        { status: 401 }
+      );
+    }
 
     const { id } = await context.params;
     const body = await req.json();
@@ -35,14 +42,15 @@ export async function PATCH(
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    if (auth.user.role !== "ADMIN") {
-      const ownsOrder =
-        existing.userId === auth.user.id ||
-        Boolean(
-          existing.email &&
-            existing.email.trim().toLowerCase() ===
-              auth.user.email.trim().toLowerCase()
-        );
+    if (user?.role !== "ADMIN") {
+      const ownsOrder = user
+        ? existing.userId === user.id ||
+          Boolean(
+            existing.email &&
+              existing.email.trim().toLowerCase() ===
+                user.email.trim().toLowerCase()
+          )
+        : existing.guestTokenHash === guestTokenHash;
       if (!ownsOrder || mapped !== "CANCELLED") {
         return NextResponse.json(
           { error: "Forbidden: Admin access required" },
@@ -75,7 +83,7 @@ export async function PATCH(
     });
 
     if (existing.status !== mapped) {
-      notifyOrderStatus(updated, mapped, auth.user.role === "ADMIN");
+      notifyOrderStatus(updated, mapped, user?.role === "ADMIN");
     }
 
     return NextResponse.json({ id: updated.orderNumber, status: body.status });

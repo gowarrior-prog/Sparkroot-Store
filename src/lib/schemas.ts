@@ -44,6 +44,8 @@ export const orderItemsSchema = z
     z.object({
       productId: z.string().trim().min(1).max(64),
       quantity: z.number().int().min(1).max(99),
+      color: z.string().trim().max(60).optional(),
+      size: z.string().trim().max(30).optional(),
     })
   )
   .min(1)

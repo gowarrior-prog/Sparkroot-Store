@@ -29,16 +29,29 @@ export interface PushMessage {
   url: string;
 }
 
+/** An account, a guest's browser, or both. */
+export interface PushOwner {
+  userId: string | null;
+  guestTokenHash: string | null;
+}
+
 /**
- * Sends straight to every device linked to the given accounts. Never throws:
- * a failed notification must not fail the order or message that caused it.
+ * Sends straight to every device of the given owners, once per device. Never
+ * throws: a failed notification must not fail the order or message behind it.
  */
-export async function pushToUsers(userIds: string[], message: PushMessage) {
+export async function pushToOwners(owners: PushOwner[], message: PushMessage) {
   try {
     const messaging = getPushMessaging();
-    if (!messaging || userIds.length === 0) return;
+    const userIds = owners.flatMap((o) => o.userId ?? []);
+    const guestHashes = owners.flatMap((o) => o.guestTokenHash ?? []);
+    if (!messaging || userIds.length + guestHashes.length === 0) return;
     const devices = await prisma.pushDevice.findMany({
-      where: { userId: { in: userIds } },
+      where: {
+        OR: [
+          { userId: { in: userIds } },
+          { guestTokenHash: { in: guestHashes } },
+        ],
+      },
       orderBy: { updatedAt: "desc" },
       take: 500, // Firebase's limit for one call
       select: { token: true },
@@ -67,6 +80,6 @@ export async function pushToUsers(userIds: string[], message: PushMessage) {
       });
     }
   } catch (error) {
-    console.error("Push to users error:", error);
+    console.error("Push to owners error:", error);
   }
 }
