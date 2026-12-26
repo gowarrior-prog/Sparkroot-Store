@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { signupSchema } from "@/lib/schemas";
@@ -14,6 +15,9 @@ import { toPublicSessionUser } from "@/lib/authGuard";
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimit(req, "register", 5, 3600);
+    if (limited) return limited;
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json(
@@ -45,12 +49,17 @@ export async function POST(req: Request) {
 
     const existingUser = await prisma.user.findUnique({
       where: { email },
-      select: { id: true },
+      select: { passwordHash: true },
     });
     if (existingUser) {
+      // No password means the row came from a guest order or Google sign-in.
+      // Setting one here would hand those orders to anyone who knows the email;
+      // Google sign-in proves the email first and opens the same account.
       return NextResponse.json(
         {
-          error: "An account with this email already exists. Please sign in.",
+          error: existingUser.passwordHash
+            ? "An account with this email already exists. Please sign in."
+            : "This email has already been used here. Please use “Continue with Google” to open your account.",
         },
         { status: 409 }
       );

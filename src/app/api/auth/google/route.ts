@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseAdminClient } from "@/lib/supabase";
+import { isVerifiedGoogleSession } from "@/lib/googleIdentity";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import {
   AUTH_LOCK_COOKIE,
@@ -12,6 +14,9 @@ import { createAdminSession, toPublicSessionUser } from "@/lib/authGuard";
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimit(req, "google", 20, 600);
+    if (limited) return limited;
+
     const body = await req.json().catch(() => ({}));
     const accessToken =
       typeof body.accessToken === "string" ? body.accessToken.trim() : "";
@@ -36,6 +41,13 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: error?.message || "Invalid Google session" },
         { status: 401 }
+      );
+    }
+
+    if (!isVerifiedGoogleSession(data.user, accessToken)) {
+      return NextResponse.json(
+        { error: "Please sign in with Google" },
+        { status: 403 }
       );
     }
 

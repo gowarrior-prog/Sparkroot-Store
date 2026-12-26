@@ -1,10 +1,12 @@
 import React, { Suspense } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, IBM_Plex_Sans, Inter } from "next/font/google";
 import "./globals.css";
+import { AppSetup } from "@/components/AppSetup";
 import { ToastContainer } from "@/components/Toast";
 import { StoreHydrator } from "@/components/StoreHydrator";
 import { VisitorTracker } from "@/components/VisitorTracker";
+import { CAPTURE_INSTALL_PROMPT_SCRIPT } from "@/lib/installPrompt";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -31,11 +33,16 @@ export const metadata: Metadata = {
   icons: {
     icon: "/spark-icon.png",
     shortcut: "/spark-icon.png",
-    apple: "/spark-icon.png",
+    apple: "/icons/apple-180.png",
   },
+  appleWebApp: { capable: true, title: "SparkRoot" },
   verification: {
     google: "CAJsJOcw7NdMJ2x6ZboOvWC9BqidfR_IRmMDLampmzQ",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B0B0C",
 };
 
 export default function RootLayout({
@@ -51,8 +58,14 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${inter.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL_PROMPT_SCRIPT }}
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-bg text-fg font-sans">
         <StoreHydrator />
+        <AppSetup />
         <Suspense fallback={null}>
           <VisitorTracker />
         </Suspense>

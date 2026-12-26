@@ -10,6 +10,7 @@ import { returnRequestSchema, type ReturnRequestInput } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
+import type { ReturnRequest } from "@/types/store";
 
 const STEPS = [
   {
@@ -78,25 +79,24 @@ export function ReturnsClient() {
     },
   });
 
-  const handleSubmit = form.handleSubmit((data) => {
-    addReturn({
-      id: `ret-${Date.now()}`,
-      orderId: data.orderId,
-      email: data.email,
-      reason: data.reason,
-      details: data.details,
-      createdAt: new Date().toISOString(),
-      status: "Requested",
-    });
+  const handleSubmit = form.handleSubmit(async (data) => {
+    try {
+      const res = await fetch("/api/returns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Request failed");
+      const json = (await res.json()) as { returnRequest: ReturnRequest };
+      addReturn(json.returnRequest);
+    } catch {
+      showToast("Return request not sent. Please try again.", "danger");
+      return;
+    }
+
     setSent(true);
     showToast("Return request submitted");
     form.reset();
-
-    void fetch("/api/returns", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }).catch(() => {});
   });
 
   const inputClass = (hasError?: boolean) =>

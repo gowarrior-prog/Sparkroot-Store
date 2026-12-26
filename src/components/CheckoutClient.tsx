@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Banknote, Lock, Moon, Sun } from "lucide-react";
@@ -10,6 +10,7 @@ import { OrderSummaryCard } from "@/components/OrderSummaryCard";
 import { ProductArt } from "@/components/ProductArt";
 import { formatPKR } from "@/lib/format";
 import { calculateCartTotals } from "@/lib/calculations";
+import { useMounted } from "@/hooks/useMounted";
 import { useZodForm } from "@/hooks/useZodForm";
 import { checkoutSchema, type CheckoutInput } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
@@ -22,8 +23,7 @@ import type { CartItem } from "@/types/store";
 
 export function CheckoutClient() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
-  const [buyNowItem, setBuyNowItem] = useState<CartItem | null>(null);
+  const mounted = useMounted();
 
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -36,18 +36,17 @@ export function CheckoutClient() {
   const addOrder = useOrdersStore((s) => s.addOrder);
   const showToast = useToastStore((s) => s.showToast);
 
-  useEffect(() => {
-    setMounted(true);
+  const buyNowItem = useMemo<CartItem | null>(() => {
+    if (!mounted) return null;
     const params = new URLSearchParams(window.location.search);
     const buyNowId = params.get("buyNow");
+    if (!buyNowId) return null;
     const qtyRaw = Number(params.get("qty") || "1");
-    if (buyNowId) {
-      setBuyNowItem({
-        productId: buyNowId,
-        quantity: Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.floor(qtyRaw) : 1,
-      });
-    }
-  }, []);
+    return {
+      productId: buyNowId,
+      quantity: Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.floor(qtyRaw) : 1,
+    };
+  }, [mounted]);
 
   const form = useZodForm<CheckoutInput>({
     schema: checkoutSchema,

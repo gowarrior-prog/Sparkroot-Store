@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { prisma } from "@/lib/prisma";
 import { getPublicEnv } from "@/lib/env";
+import { isVerifiedGoogleSession } from "@/lib/googleIdentity";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { sanitizeSafeUrl } from "@/lib/security/url";
 import {
@@ -84,6 +85,13 @@ export async function GET(request: NextRequest) {
     return loginErrorRedirect(
       exchangeError?.message || "Failed to verify Google sign-in."
     );
+  }
+
+  if (
+    !data.session ||
+    !isVerifiedGoogleSession(data.user, data.session.access_token)
+  ) {
+    return loginErrorRedirect("Please sign in with Google.");
   }
 
   try {

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/authGuard";
-import { checkoutSchema } from "@/lib/schemas";
+import { checkoutSchema, orderItemsSchema } from "@/lib/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import type { OrderStatus } from "@prisma/client";
 
@@ -70,8 +71,13 @@ export async function GET() {
   }
 }
 
+class OutOfStockError extends Error {}
+
 export async function POST(req: Request) {
   try {
+    const limited = rateLimit(req, "orders", 10, 600);
+    if (limited) return limited;
+
     const body = await req.json();
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
@@ -81,20 +87,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const itemsInput = Array.isArray(body.items) ? body.items : [];
-    const requestedItems = itemsInput
-      .map((it: { productId?: unknown; quantity?: unknown }) => ({
-        productId: typeof it?.productId === "string" ? it.productId.trim() : "",
-        quantity: Math.max(1, Math.min(99, Math.round(Number(it?.quantity ?? 1)))),
-      }))
-      .filter((it: { productId: string; quantity: number }) => it.productId.length > 0);
-
-    if (requestedItems.length === 0) {
+    const parsedItems = orderItemsSchema.safeParse(body.items);
+    if (!parsedItems.success) {
       return NextResponse.json(
-        { error: "Cart cannot be empty" },
+        { error: "Your cart is empty or has an invalid item" },
         { status: 400 }
       );
     }
+    const requestedItems = parsedItems.data;
 
     const data = parsed.data;
     const safeName = sanitizePlainText(data.fullName, 100);
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
       prisma.product.findMany({
         where: {
           id: {
-            in: requestedItems.map((i: { productId: string }) => i.productId),
+            in: requestedItems.map((i) => i.productId),
           },
         },
         select: { id: true, name: true, price: true, stock: true },
@@ -159,11 +159,12 @@ export async function POST(req: Request) {
     const deliveryFee = subtotal >= freeThreshold ? 0 : baseDeliveryFee;
     const total = Math.max(0, subtotal - discount + deliveryFee);
 
-    let userId: string | undefined;
-    if (data.email) {
+    let userId = (await getAuthenticatedUser())?.id;
+    if (!userId && data.email) {
+      // Anyone can type any email here, so never change an existing account
       const user = await prisma.user.upsert({
         where: { email: data.email },
-        update: { name: safeName, phone: data.phone },
+        update: {},
         create: {
           name: safeName,
           email: data.email,
@@ -175,14 +176,16 @@ export async function POST(req: Request) {
     }
 
     const created = await prisma.$transaction(async (tx) => {
-      await Promise.all(
-        verifiedItems.map((item) =>
-          tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { decrement: item.quantity } },
-          })
-        )
-      );
+      // The stock condition stops two orders from both taking the last item
+      for (const item of verifiedItems) {
+        const { count } = await tx.product.updateMany({
+          where: { id: item.productId, stock: { gte: item.quantity } },
+          data: { stock: { decrement: item.quantity } },
+        });
+        if (count === 0) {
+          throw new OutOfStockError(`Insufficient stock for ${item.name}`);
+        }
+      }
 
       return tx.order.create({
         data: {
@@ -236,6 +239,9 @@ export async function POST(req: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof OutOfStockError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
     console.error("POST /api/orders error:", error);
     return NextResponse.json(
       { error: "Failed to place order" },

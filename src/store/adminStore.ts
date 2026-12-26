@@ -295,17 +295,18 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
           ...(categorySlug ? { categorySlug } : {}),
         };
 
-        // Instant UI update
-        set({
-          products: get().products.map((p) => (p.id === id ? updatedLocal : p)),
-        });
-
-        // Sync to DB in background
-        void fetch(`/api/products/${id}`, {
+        const res = await fetch(`/api/products/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(patch),
-        }).catch(() => {});
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || "Failed to update product");
+        }
+        set({
+          products: get().products.map((p) => (p.id === id ? updatedLocal : p)),
+        });
 
         return updatedLocal;
       },
@@ -314,9 +315,12 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         set({ products: get().products.filter((p) => p.id !== id) }),
 
       removeProduct: async (id) => {
-        // Instant UI removal
+        const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || "Failed to delete product");
+        }
         set({ products: get().products.filter((p) => p.id !== id) });
-        void fetch(`/api/products/${id}`, { method: "DELETE" }).catch(() => {});
       },
 
       addCategory: (category) =>

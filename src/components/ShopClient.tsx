@@ -26,8 +26,8 @@ export function ShopClient({
   initialCategories,
 }: ShopClientProps) {
   const searchParams = useSearchParams();
-  const initialCat = searchParams.get("cat") || "all";
-  const initialQ = searchParams.get("q") || "";
+  const initialCat = sanitizeClientText(searchParams.get("cat") || "") || "all";
+  const initialQ = sanitizeClientText(searchParams.get("q") || "");
 
   const [activeCategory, setActiveCategory] = useState<string>(initialCat);
   const [searchQuery, setSearchQuery] = useState<string>(initialQ);
@@ -68,7 +68,11 @@ export function ShopClient({
   const isPriceFiltered =
     activeMinPrice > catalogMin || activeMaxPrice < catalogMax;
 
-  useEffect(() => {
+  // Follow URL changes (e.g. picking a category from the menu while on /shop)
+  const paramsKey = searchParams.toString();
+  const [appliedParamsKey, setAppliedParamsKey] = useState(paramsKey);
+  if (paramsKey !== appliedParamsKey) {
+    setAppliedParamsKey(paramsKey);
     const paramCat = searchParams.get("cat");
     const paramQ = searchParams.get("q");
     if (paramCat) setActiveCategory(sanitizeClientText(paramCat));
@@ -77,7 +81,7 @@ export function ShopClient({
       setSearchQuery(cleanQ);
       setDebouncedQuery(cleanQ);
     }
-  }, [searchParams]);
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {

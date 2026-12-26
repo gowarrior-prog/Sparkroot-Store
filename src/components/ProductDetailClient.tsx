@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -16,6 +16,7 @@ import { Navbar } from "@/components/Navbar";
 import { ProductArt } from "@/components/ProductArt";
 import { ProductCard } from "@/components/ProductCard";
 import { Footer } from "@/components/Footer";
+import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
 import { PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
 import { useAdminStore } from "@/store/adminStore";
@@ -68,16 +69,12 @@ export function ProductDetailClient({
   const theme = useThemeStore((s) => s.theme);
   const showToast = useToastStore((s) => s.showToast);
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedColor, setSelectedColor] = useState(0);
   const [selectedSize, setSelectedSize] = useState(0);
   const [qty, setQty] = useState(1);
   const [openAccordion, setOpenAccordion] = useState<string | null>("desc");
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const product = useMemo(() => {
     const idOrSlug = params?.id;

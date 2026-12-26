@@ -1,4 +1,7 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/authSession";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/authGuard";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -6,6 +9,9 @@ import { changePasswordSchema } from "@/lib/schemas";
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimit(req, "change-password", 10, 600);
+    if (limited) return limited;
+
     const auth = await requireAuth();
     if (auth.response) return auth.response;
 
@@ -65,6 +71,14 @@ export async function POST(req: Request) {
     await prisma.user.update({
       where: { id: dbUser.id },
       data: { passwordHash: newHash },
+    });
+
+    // Sign out this admin everywhere else
+    const session = verifySessionToken(
+      (await cookies()).get(SESSION_COOKIE)?.value
+    );
+    await prisma.adminSession.deleteMany({
+      where: { userId: dbUser.id, id: { not: session?.sid } },
     });
 
     return NextResponse.json({ updated: true });

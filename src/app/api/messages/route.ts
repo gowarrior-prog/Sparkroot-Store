@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser, requireAdmin } from "@/lib/authGuard";
 import { contactSchema } from "@/lib/schemas";
@@ -43,6 +44,9 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimit(req, "messages", 10, 600);
+    if (limited) return limited;
+
     const body = await req.json();
     const parsed = contactSchema.safeParse(body);
     if (!parsed.success) {

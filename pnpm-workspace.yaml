@@ -1,7 +1,17 @@
 allowBuilds:
+  '@firebase/util': false
   '@prisma/engines': true
   argon2: true
   esbuild: true
   prisma: true
+  protobufjs: false
   sharp: true
   unrs-resolver: false
+
+# Patched versions of packages with known security problems
+overrides:
+  'cross-spawn@7': ^7.1.1
+  'domutils@4': ^4.0.3
+  'effect@3': ^3.22.1
+  'minimatch@11': ^11.0.10
+  'mysql2@3': ^3.24.7

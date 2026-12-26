@@ -14,7 +14,9 @@ import {
   User,
   X,
 } from "lucide-react";
+import { InstallAppButton } from "@/components/InstallAppButton";
 import { Logo } from "@/components/Logo";
+import { NotificationsButton } from "@/components/NotificationsButton";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
@@ -22,10 +24,11 @@ import { sanitizeImageSrc } from "@/lib/security/url";
 import { CATEGORIES } from "@/data/categories";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
-import { useThemeStore } from "@/store/themeStore";
 import { useAuthStore } from "@/store/authStore";
 import { useAdminStore } from "@/store/adminStore";
+import { useMounted } from "@/hooks/useMounted";
 import { cn } from "@/lib/utils";
+import type { Product } from "@/types/store";
 
 interface NavbarProps {
   searchQuery?: string;
@@ -43,7 +46,7 @@ export function Navbar({
   const pathname = usePathname();
   const router = useRouter();
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [localSearch, setLocalSearch] = useState(searchQuery ?? "");
   const [shopOpen, setShopOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -56,18 +59,12 @@ export function Navbar({
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const theme = useThemeStore((s) => s.theme);
-  const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const cartItems = useCartStore((s) => s.items);
   const wishlistItems = useWishlistStore((s) => s.items);
   const products = useAdminStore((s) => s.products);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Outside click handler
   useEffect(() => {
@@ -107,11 +104,11 @@ export function Navbar({
     ? wishlistItems.filter((id) => products.some((p) => p.id === id)).length
     : 0;
 
-  useEffect(() => {
-    if (searchQuery !== undefined) {
-      setLocalSearch(searchQuery);
-    }
-  }, [searchQuery]);
+  const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
+  if (searchQuery !== prevSearchQuery) {
+    setPrevSearchQuery(searchQuery);
+    if (searchQuery !== undefined) setLocalSearch(searchQuery);
+  }
 
   useEffect(() => {
     if (!onSearchChange) return;
@@ -155,7 +152,7 @@ export function Navbar({
     }
   };
 
-  const handleSuggestionClick = (product: any) => {
+  const handleSuggestionClick = (product: Product) => {
     setSearchOpen(false);
     setLocalSearch("");
     setMobileMenuOpen(false);
@@ -186,7 +183,7 @@ export function Navbar({
     );
 
   // Search Suggestions Dropdown
-  const SearchSuggestions = ({ isMobile = false }: { isMobile?: boolean }) => {
+  const renderSearchSuggestions = (isMobile = false) => {
     if (!searchOpen || suggestions.length === 0) return null;
 
     return (
@@ -382,8 +379,13 @@ export function Navbar({
                 />
               </form>
 
-              <SearchSuggestions />
+              {renderSearchSuggestions()}
             </div>
+
+            <InstallAppButton
+              iconOnly
+              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full text-fg hover:bg-tile transition-colors"
+            />
 
             {/* Wishlist */}
             <Link
@@ -487,6 +489,7 @@ export function Navbar({
                     ) : (
                       <Link
                         href="/login"
+                        prefetch={false}
                         onClick={() => setAccountOpen(false)}
                         className="block px-3 py-2 rounded-xl text-sm font-medium text-fg hover:bg-tile transition-colors"
                       >
@@ -549,7 +552,7 @@ export function Navbar({
                   className="h-10 w-full rounded-full border border-line bg-card pl-9 pr-4 text-sm text-fg placeholder:text-muted focus:outline-none focus:border-fg"
                 />
               </form>
-              <SearchSuggestions isMobile />
+              {renderSearchSuggestions(true)}
             </div>
 
             <div className="flex flex-col divide-y divide-line text-sm font-medium">
@@ -610,6 +613,7 @@ export function Navbar({
                       : "/account"
                     : "/login"
                 }
+                prefetch={false}
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-3 text-fg"
               >
@@ -619,6 +623,8 @@ export function Navbar({
                     : "My account"
                   : "Sign in"}
               </Link>
+              <InstallAppButton className="flex items-center gap-2 py-3 text-left text-fg" />
+              <NotificationsButton className="flex items-center gap-2 py-3 text-left text-fg" />
             </div>
           </div>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Mail, MessageSquare, RefreshCw } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -21,32 +21,41 @@ export interface UserMessageItem {
   status: "Unread" | "Replied";
 }
 
+/** Returns null when the request fails, so callers can tell it from "no messages". */
+export async function fetchMyMessages(): Promise<UserMessageItem[] | null> {
+  try {
+    const res = await fetch("/api/messages/my", { cache: "no-store" });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { messages?: UserMessageItem[] };
+    return Array.isArray(json.messages) ? json.messages : [];
+  } catch {
+    return null;
+  }
+}
+
 export function MessagesClient() {
   const [messages, setMessages] = useState<UserMessageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
 
-  const loadMessages = useCallback(async () => {
+  const loadMessages = async () => {
     setLoading(true);
-    try {
-      const res = await fetch("/api/messages/my", { cache: "no-store" });
-      if (!res.ok) {
-        setMessages([]);
-        return;
-      }
-      const json = (await res.json()) as { messages?: UserMessageItem[] };
-      setMessages(Array.isArray(json.messages) ? json.messages : []);
-    } catch {
-      setMessages([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    setMessages((await fetchMyMessages()) ?? []);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    void loadMessages();
-  }, [loadMessages, user?.id]);
+    let cancelled = false;
+    void fetchMyMessages().then((next) => {
+      if (cancelled) return;
+      setMessages(next ?? []);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg">

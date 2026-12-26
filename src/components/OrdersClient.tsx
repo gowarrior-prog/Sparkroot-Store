@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { PageHeader } from "@/components/PageHeader";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
 import { useOrdersStore } from "@/store/ordersStore";
 import { useAdminStore } from "@/store/adminStore";
@@ -39,9 +40,10 @@ function getDoneStepCount(status: Order["status"]): number {
 }
 
 export function OrdersClient() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [tab, setTab] = useState<TabFilter>("all");
-  const [openId, setOpenId] = useState<string | null>(null);
+  // undefined = no choice made yet, so the newest order is open
+  const [openIdState, setOpenId] = useState<string | null | undefined>();
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
@@ -64,12 +66,7 @@ export function OrdersClient() {
     }
   };
 
-  useEffect(() => {
-    setMounted(true);
-    if (orders[0]) {
-      setOpenId(orders[0].id);
-    }
-  }, [orders]);
+  const openId = openIdState === undefined ? orders[0]?.id : openIdState;
 
   const counts = useMemo(() => {
     if (!mounted) return { all: 0, prog: 0, done: 0, cancelled: 0 };

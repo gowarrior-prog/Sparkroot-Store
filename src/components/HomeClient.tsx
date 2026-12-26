@@ -7,7 +7,6 @@ import {
   Headphones,
   LayoutGrid,
   RotateCcw,
-  Truck,
   Wallet,
 } from "lucide-react";
 import { AnnouncementMarquee } from "@/components/AnnouncementMarquee";
@@ -21,9 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAdminStore } from "@/store/adminStore";
 import { useThemeStore } from "@/store/themeStore";
-import { useToastStore } from "@/store/toastStore";
-import { useZodForm } from "@/hooks/useZodForm";
-import { newsletterSchema } from "@/lib/schemas";
 import type { Category, Product } from "@/types/store";
 import { cn } from "@/lib/utils";
 
@@ -38,13 +34,11 @@ export function HomeClient({
 }: HomeClientProps) {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [subscribedEmail, setSubscribedEmail] = useState<string | null>(null);
 
   const storeProducts = useAdminStore((s) => s.products);
   const storeCategories = useAdminStore((s) => s.categories);
   const hydrateCatalog = useAdminStore((s) => s.hydrateCatalog);
   const theme = useThemeStore((s) => s.theme);
-  const showToast = useToastStore((s) => s.showToast);
   const isDark = theme === "sparkroot-dark";
 
   useEffect(() => {
@@ -54,11 +48,6 @@ export function HomeClient({
   const products = storeProducts.length > 0 ? storeProducts : initialProducts;
   const categories =
     storeCategories.length > 0 ? storeCategories : initialCategories;
-
-  const newsletterForm = useZodForm({
-    schema: newsletterSchema,
-    initialValues: { email: "" },
-  });
 
   const isFiltering = activeCategory !== "all" || searchQuery.trim().length > 0;
 

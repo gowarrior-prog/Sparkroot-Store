@@ -16,10 +16,9 @@ const globalForAuth = globalThis as unknown as {
 };
 
 function getSecret(): string {
+  // Never fall back to a NEXT_PUBLIC_ value: anyone could forge sessions with it
   const configured =
-    process.env.AUTH_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    process.env.AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (configured) return configured;
 

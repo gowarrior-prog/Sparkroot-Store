@@ -10,6 +10,7 @@ import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { formatPKR } from "@/lib/format";
 import { calculateOrderStats } from "@/lib/calculations";
+import { useMounted } from "@/hooks/useMounted";
 import { useZodForm } from "@/hooks/useZodForm";
 import { profileSchema, changePasswordSchema, type ProfileInput, type ChangePasswordInput } from "@/lib/schemas";
 import { useAuthStore } from "@/store/authStore";
@@ -41,7 +42,7 @@ export function AccountClient({
   initialAddresses = [],
 }: AccountClientProps) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [tab, setTab] = useState<AccountTab>("overview");
   const [saved, setSaved] = useState(false);
@@ -115,7 +116,6 @@ export function AccountClient({
   });
 
   useEffect(() => {
-    setMounted(true);
     if (initialUser && !useAuthStore.getState().isAuthenticated) {
       login(initialUser);
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { CartItemRow } from "@/components/CartItemRow";
 import { OrderSummaryCard } from "@/components/OrderSummaryCard";
 import { Button } from "@/components/ui/button";
+import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
 import { calculateCartTotals } from "@/lib/calculations";
 import { useAdminStore } from "@/store/adminStore";
@@ -16,7 +17,7 @@ import { useCartStore } from "@/store/cartStore";
 import { useToastStore } from "@/store/toastStore";
 
 export function CartClient() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
   const items = useCartStore((s) => s.items);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
@@ -25,10 +26,6 @@ export function CartClient() {
   const products = useAdminStore((s) => s.products);
   const settings = useAdminStore((s) => s.settings);
   const showToast = useToastStore((s) => s.showToast);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const {
     lines,
