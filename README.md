@@ -28,7 +28,8 @@ Admins send them from **Admin → Notifications**. Visitors opt in with "Get not
 2. Copy the web config from Project settings → General.
 3. Generate a key pair in Project settings → Cloud Messaging → Web Push certificates.
 4. Generate a private key in Project settings → Service accounts. Never commit that file.
-5. Add these to `.env` and to the hosting provider's environment variables, then rebuild:
+5. In [Google Cloud IAM](https://console.cloud.google.com/iam-admin/iam), give the `firebase-adminsdk` service account the extra role **Firebase Cloud Messaging API Admin** (`roles/firebasecloudmessaging.admin`). Its default role can send messages but cannot subscribe devices.
+6. Add these to `.env` and to the hosting provider's environment variables, then rebuild:
 
 ```bash
 NEXT_PUBLIC_FIREBASE_API_KEY=

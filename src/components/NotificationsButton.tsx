@@ -54,7 +54,11 @@ export function NotificationsButton({ className }: { className?: string }) {
     >
       <Icon className="h-4 w-4" />
       <span>
-        {state === "on" ? "Turn off notifications" : "Get notifications"}
+        {busy
+          ? "Please wait..."
+          : state === "on"
+            ? "Turn off notifications"
+            : "Get notifications"}
       </span>
     </button>
   );
