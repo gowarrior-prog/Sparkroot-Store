@@ -10,6 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    lang: "en",
     background_color: "#F7F7F5",
     theme_color: "#0B0B0C",
     categories: ["shopping"],
@@ -21,6 +22,30 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
+      },
+    ],
+    // Chrome shows these in its full install screen
+    screenshots: [
+      {
+        src: "/screenshots/home.webp",
+        sizes: "780x1688",
+        type: "image/webp",
+        form_factor: "narrow",
+        label: "SparkRoot home page",
+      },
+      {
+        src: "/screenshots/help.webp",
+        sizes: "780x1688",
+        type: "image/webp",
+        form_factor: "narrow",
+        label: "Message the store",
+      },
+      {
+        src: "/screenshots/desktop.webp",
+        sizes: "1280x720",
+        type: "image/webp",
+        form_factor: "wide",
+        label: "SparkRoot on a computer",
       },
     ],
     shortcuts: [

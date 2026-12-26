@@ -21,6 +21,7 @@ import {
   Plus,
   RotateCcw,
   ShoppingBag,
+  Smartphone,
   Store,
   Sun,
   Users,
@@ -31,6 +32,7 @@ import { Logo } from "@/components/Logo";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { ActiveUsersCard } from "@/components/admin/ActiveUsersCard";
+import { InstallsPanel } from "@/components/admin/InstallsPanel";
 import { PushPanel } from "@/components/admin/PushPanel";
 import { formatPKR } from "@/lib/format";
 import { formatOptions, lineKey } from "@/lib/productOptions";
@@ -65,6 +67,7 @@ type AdminTab =
   | "returns"
   | "messages"
   | "notifications"
+  | "installs"
   | "analytics"
   | "password";
 
@@ -87,7 +90,9 @@ export function AdminClient() {
   // Notifications open /admin?tab=orders or /admin?tab=messages
   const tabParam = useSearchParams().get("tab");
   const [tab, setTab] = useState<AdminTab>(
-    tabParam === "orders" || tabParam === "messages" ? tabParam : "dashboard"
+    tabParam === "orders" || tabParam === "messages" || tabParam === "installs"
+      ? tabParam
+      : "dashboard"
   );
   const [search, setSearch] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
@@ -588,6 +593,7 @@ export function AdminClient() {
       count: unreadMessagesCount || undefined,
     },
     { key: "notifications", label: "Notifications", icon: Bell },
+    { key: "installs", label: "App installs", icon: Smartphone },
     { key: "analytics", label: "Analytics", icon: BarChart3 },
     { key: "password", label: "Change password", icon: Lock },
   ];
@@ -2271,6 +2277,7 @@ export function AdminClient() {
         )}
 
         {tab === "notifications" && <PushPanel />}
+        {tab === "installs" && <InstallsPanel />}
 
         {/* 10. CHANGE PASSWORD */}
         {tab === "password" && (

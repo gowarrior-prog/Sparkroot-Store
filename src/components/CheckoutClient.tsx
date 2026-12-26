@@ -7,7 +7,7 @@ import { ArrowRight, Banknote, Lock, Moon, Sun } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { PageHeader } from "@/components/PageHeader";
 import { OrderSummaryCard } from "@/components/OrderSummaryCard";
-import { ProductArt } from "@/components/ProductArt";
+import { ProductThumb } from "@/components/ProductThumb";
 import { formatPKR } from "@/lib/format";
 import { calculateCartTotals } from "@/lib/calculations";
 import {
@@ -236,7 +236,6 @@ export function CheckoutClient() {
           breadcrumbs={[
             { label: "Cart", href: "/cart" },
             { label: "Checkout" },
-            { label: "Confirmation" },
           ]}
           title="Checkout"
         />
@@ -266,213 +265,17 @@ export function CheckoutClient() {
                 noValidate
                 className="flex-[2_1_480px] min-w-0 flex flex-col gap-10 animate-fade-up"
               >
-                {/* Contact */}
-                <fieldset className="space-y-4">
-                  <legend className="font-heading text-[22px] font-bold tracking-tight text-fg mb-2">
-                    Contact
-                  </legend>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-2">
-                      <label htmlFor="email" className="text-sm font-semibold">
-                        Email (optional)
-                      </label>
-                      <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        value={form.values.email ?? ""}
-                        onChange={form.onChange}
-                        onBlur={form.onBlur}
-                        placeholder="name@example.com"
-                        className={inputClass(Boolean(form.errors.email))}
-                      />
-                      {form.errors.email && (
-                        <span className="text-xs text-danger">
-                          {form.errors.email}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <label htmlFor="phone" className="text-sm font-semibold">
-                        Phone
-                      </label>
-                      <input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        value={form.values.phone}
-                        onChange={form.onChange}
-                        onBlur={form.onBlur}
-                        placeholder="Enter phone number"
-                        className={inputClass(Boolean(form.errors.phone))}
-                      />
-                      {form.errors.phone && (
-                        <span className="text-xs text-danger">
-                          {form.errors.phone}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </fieldset>
-
-                {/* Delivery Address */}
-                <fieldset className="space-y-4">
-                  <legend className="font-heading text-[22px] font-bold tracking-tight text-fg mb-2">
-                    Delivery address
-                  </legend>
-
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="fullName" className="text-sm font-semibold">
-                      Full name
-                    </label>
-                    <input
-                      id="fullName"
-                      name="fullName"
-                      type="text"
-                      value={form.values.fullName}
-                      onChange={form.onChange}
-                      onBlur={form.onBlur}
-                      placeholder="Your full name"
-                      className={inputClass(Boolean(form.errors.fullName))}
-                    />
-                    {form.errors.fullName && (
-                      <span className="text-xs text-danger">
-                        {form.errors.fullName}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="address" className="text-sm font-semibold">
-                      Address
-                    </label>
-                    <input
-                      id="address"
-                      name="address"
-                      type="text"
-                      value={form.values.address}
-                      onChange={form.onChange}
-                      onBlur={form.onBlur}
-                      placeholder="House, street, area"
-                      className={inputClass(Boolean(form.errors.address))}
-                    />
-                    {form.errors.address && (
-                      <span className="text-xs text-danger">
-                        {form.errors.address}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-2">
-                      <label htmlFor="city" className="text-sm font-semibold">
-                        City
-                      </label>
-                      <input
-                        id="city"
-                        name="city"
-                        type="text"
-                        placeholder="Enter your city"
-                        value={form.values.city}
-                        onChange={form.onChange}
-                        onBlur={form.onBlur}
-                        className={inputClass(Boolean(form.errors.city))}
-                      />
-                      {form.errors.city && (
-                        <span className="text-xs text-danger">
-                          {form.errors.city}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <label htmlFor="notes" className="text-sm font-semibold">
-                        Delivery notes (optional)
-                      </label>
-                      <input
-                        id="notes"
-                        name="notes"
-                        type="text"
-                        value={form.values.notes ?? ""}
-                        onChange={form.onChange}
-                        onBlur={form.onBlur}
-                        placeholder="Landmark or call before arriving"
-                        className={inputClass(Boolean(form.errors.notes))}
-                      />
-                      {form.errors.notes && (
-                        <span className="text-xs text-danger">
-                          {form.errors.notes}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </fieldset>
-
-                {/* Payment (Cash on Delivery) */}
-                <fieldset className="space-y-4">
-                  <legend className="font-heading text-[22px] font-bold tracking-tight text-fg mb-2">
-                    Payment
-                  </legend>
-                  <div className="flex items-center gap-3.5 min-h-[72px] p-4 rounded-[18px] border-2 border-fg bg-card">
-                    <Banknote className="h-6 w-6 shrink-0 text-fg" />
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-[15px] font-semibold inline-flex items-center gap-2">
-                        <span>Cash on delivery</span>
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-yellow"
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <span className="text-[13px] text-muted">
-                        Pay in cash when your order arrives
-                      </span>
-                    </div>
-                  </div>
-                  <p className="text-sm leading-relaxed text-muted">
-                    Keep the exact amount ready if you can. You will pay the
-                    courier when your order arrives.
-                  </p>
-                </fieldset>
-              </form>
-
-              {/* Order Summary Sidebar */}
-              <OrderSummaryCard
-                title="Your order"
-                className="flex-[1_1_340px] min-w-0 animate-fade-up"
-                subtotal={subtotal}
-                deliveryFee={deliveryFee}
-                total={total}
-                footer={
-                  <div className="flex flex-col gap-3 pt-1">
-                    <button
-                      type="submit"
-                      form="checkout-form"
-                      disabled={form.isSubmitting}
-                      className="flex items-center justify-center gap-2.5 h-14 rounded-full bg-accent text-accent-fg text-base font-semibold hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      <span>Place order</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                    <Link
-                      href="/cart"
-                      className="text-center text-sm text-muted hover:underline"
-                    >
-                      Back to cart
-                    </Link>
-                  </div>
-                }
-              >
+                {/* What is being bought */}
                 <div
                   id="checkout-items"
-                  className="flex flex-col gap-4 pb-4 border-b border-line"
+                  className="flex flex-col gap-4 p-5 rounded-[22px] border border-line bg-card"
                 >
                   {lines.map(({ key, product, quantity, color, size }) => (
                     <div key={key} className="flex items-center gap-4">
-                      <div className="relative shrink-0 w-[68px] h-[68px] rounded-[16px] bg-tile grid place-items-center">
-                        <ProductArt
-                          svgKey={product.svgKey}
-                          className="w-10 h-10 text-fg"
+                      <div className="relative shrink-0 w-20 h-20 rounded-[16px] bg-tile grid place-items-center">
+                        <ProductThumb
+                          product={product}
+                          iconClassName="w-10 h-10 text-fg"
                         />
                         <span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full bg-fg text-bg text-xs font-semibold grid place-items-center">
                           {quantity}
@@ -520,7 +323,204 @@ export function CheckoutClient() {
                     </div>
                   ))}
                 </div>
-              </OrderSummaryCard>
+
+                {/* Delivery details, the required ones first */}
+                <fieldset className="space-y-4">
+                  <legend className="font-heading text-[22px] font-bold tracking-tight text-fg mb-2">
+                    Delivery details
+                  </legend>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="fullName" className="text-sm font-semibold">
+                        Full name
+                      </label>
+                      <input
+                        id="fullName"
+                        name="fullName"
+                        autoComplete="name"
+                        type="text"
+                        value={form.values.fullName}
+                        onChange={form.onChange}
+                        onBlur={form.onBlur}
+                        placeholder="Your full name"
+                        className={inputClass(Boolean(form.errors.fullName))}
+                      />
+                      {form.errors.fullName && (
+                        <span className="text-xs text-danger">
+                          {form.errors.fullName}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="phone" className="text-sm font-semibold">
+                        Phone
+                      </label>
+                      <input
+                        id="phone"
+                        name="phone"
+                        autoComplete="tel"
+                        type="tel"
+                        value={form.values.phone}
+                        onChange={form.onChange}
+                        onBlur={form.onBlur}
+                        placeholder="Enter phone number"
+                        className={inputClass(Boolean(form.errors.phone))}
+                      />
+                      {form.errors.phone && (
+                        <span className="text-xs text-danger">
+                          {form.errors.phone}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="address" className="text-sm font-semibold">
+                      Address
+                    </label>
+                    <input
+                      id="address"
+                      name="address"
+                      autoComplete="street-address"
+                      type="text"
+                      value={form.values.address}
+                      onChange={form.onChange}
+                      onBlur={form.onBlur}
+                      placeholder="House, street, area"
+                      className={inputClass(Boolean(form.errors.address))}
+                    />
+                    {form.errors.address && (
+                      <span className="text-xs text-danger">
+                        {form.errors.address}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="city" className="text-sm font-semibold">
+                        City
+                      </label>
+                      <input
+                        id="city"
+                        name="city"
+                        autoComplete="address-level2"
+                        type="text"
+                        placeholder="Enter your city"
+                        value={form.values.city}
+                        onChange={form.onChange}
+                        onBlur={form.onBlur}
+                        className={inputClass(Boolean(form.errors.city))}
+                      />
+                      {form.errors.city && (
+                        <span className="text-xs text-danger">
+                          {form.errors.city}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="email" className="text-sm font-semibold">
+                        Email (optional)
+                      </label>
+                      <input
+                        id="email"
+                        name="email"
+                        autoComplete="email"
+                        type="email"
+                        value={form.values.email ?? ""}
+                        onChange={form.onChange}
+                        onBlur={form.onBlur}
+                        placeholder="name@example.com"
+                        className={inputClass(Boolean(form.errors.email))}
+                      />
+                      {form.errors.email && (
+                        <span className="text-xs text-danger">
+                          {form.errors.email}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="notes" className="text-sm font-semibold">
+                      Delivery notes (optional)
+                    </label>
+                    <input
+                      id="notes"
+                      name="notes"
+                      autoComplete="off"
+                      type="text"
+                      value={form.values.notes ?? ""}
+                      onChange={form.onChange}
+                      onBlur={form.onBlur}
+                      placeholder="Landmark or call before arriving"
+                      className={inputClass(Boolean(form.errors.notes))}
+                    />
+                    {form.errors.notes && (
+                      <span className="text-xs text-danger">
+                        {form.errors.notes}
+                      </span>
+                    )}
+                  </div>
+                </fieldset>
+
+                {/* Payment (Cash on Delivery) */}
+                <fieldset className="space-y-4">
+                  <legend className="font-heading text-[22px] font-bold tracking-tight text-fg mb-2">
+                    Payment
+                  </legend>
+                  <div className="flex items-center gap-3.5 min-h-[72px] p-4 rounded-[18px] border-2 border-fg bg-card">
+                    <Banknote className="h-6 w-6 shrink-0 text-fg" />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[15px] font-semibold inline-flex items-center gap-2">
+                        <span>Cash on delivery</span>
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-yellow"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="text-[13px] text-muted">
+                        Pay in cash when your order arrives
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted">
+                    Keep the exact amount ready if you can. You will pay the
+                    courier when your order arrives.
+                  </p>
+                </fieldset>
+              </form>
+
+              {/* Order Summary Sidebar */}
+              <OrderSummaryCard
+                title="Total"
+                className="flex-[1_1_340px] min-w-0 animate-fade-up"
+                subtotal={subtotal}
+                deliveryFee={deliveryFee}
+                total={total}
+                footer={
+                  <div className="flex flex-col gap-3 pt-1">
+                    <button
+                      type="submit"
+                      form="checkout-form"
+                      disabled={form.isSubmitting}
+                      className="flex items-center justify-center gap-2.5 h-14 rounded-full bg-accent text-accent-fg text-base font-semibold hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      <span>Place order</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                    <Link
+                      href={buyNowItem ? "/shop" : "/cart"}
+                      className="text-center text-sm text-muted hover:underline"
+                    >
+                      {buyNowItem ? "Continue shopping" : "Back to cart"}
+                    </Link>
+                  </div>
+                }
+              />
             </div>
           )}
         </section>
@@ -530,11 +530,11 @@ export function CheckoutClient() {
         <div className="mx-auto max-w-[1200px] px-6 py-7 flex flex-wrap justify-between gap-3 text-[13px] text-muted">
           <span>© 2026 SparkRoot, Everything Store. All rights reserved.</span>
           <span className="flex gap-5">
-            <Link href="/cart" className="hover:underline">
+            <Link href="/returns" className="hover:underline">
               Returns
             </Link>
-            <Link href="/cart" className="hover:underline">
-              Delivery
+            <Link href="/contact" className="hover:underline">
+              Help
             </Link>
             <Link href="/shop" className="hover:underline">
               Shop

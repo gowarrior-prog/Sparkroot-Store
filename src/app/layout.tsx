@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, IBM_Plex_Sans, Inter } from "next/font/google";
 import "./globals.css";
 import { AppSetup } from "@/components/AppSetup";
+import { BottomNav } from "@/components/BottomNav";
 import { ToastContainer } from "@/components/Toast";
 import { StoreHydrator } from "@/components/StoreHydrator";
 import { VisitorTracker } from "@/components/VisitorTracker";
@@ -70,6 +71,9 @@ export default function RootLayout({
           <VisitorTracker />
         </Suspense>
         {children}
+        <Suspense fallback={null}>
+          <BottomNav />
+        </Suspense>
         <ToastContainer />
       </body>
     </html>

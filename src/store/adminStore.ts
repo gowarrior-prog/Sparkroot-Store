@@ -33,7 +33,8 @@ interface AdminState {
   isLoadingProducts: boolean;
   hasHydratedCatalog: boolean;
   hydrateCatalog: (products: Product[], categories?: Category[]) => void;
-  fetchProducts: () => Promise<void>;
+  /** "card" leaves out descriptions and extra photos; admin needs "full". */
+  fetchProducts: (view?: "card" | "full") => Promise<void>;
   fetchCategories: () => Promise<void>;
   fetchStorefrontMeta: () => Promise<void>;
   fetchAdminInbox: () => Promise<void>;
@@ -115,10 +116,12 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         });
       },
 
-      fetchProducts: async () => {
+      fetchProducts: async (view = "full") => {
         set({ isLoadingProducts: true });
         try {
-          const res = await fetch("/api/products?limit=100", { cache: "no-store" });
+          const res = await fetch(`/api/products?limit=100&view=${view}`, {
+            cache: "no-store",
+          });
           if (!res.ok) return;
           const json = (await res.json()) as { products?: Product[] };
           if (Array.isArray(json.products)) {

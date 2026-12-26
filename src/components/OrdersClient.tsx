@@ -7,7 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { NotificationsButton } from "@/components/NotificationsButton";
 import { PageHeader } from "@/components/PageHeader";
-import { ProductArt } from "@/components/ProductArt";
+import { ProductThumb } from "@/components/ProductThumb";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
@@ -209,10 +209,10 @@ export function OrdersClient() {
                             key={`${order.id}-${lineKey(item)}`}
                             className="flex items-center gap-3.5"
                           >
-                            <span className="w-13 h-13 shrink-0 rounded-[14px] bg-tile grid place-items-center">
-                              <ProductArt
-                                svgKey={prod?.svgKey ?? "aero-watch"}
-                                className="w-7 h-7 text-fg"
+                            <span className="relative overflow-hidden w-13 h-13 shrink-0 rounded-[14px] bg-tile grid place-items-center">
+                              <ProductThumb
+                                product={prod}
+                                iconClassName="w-7 h-7 text-fg"
                               />
                             </span>
                             <span className="flex-1 min-w-0 truncate text-[15px] font-medium text-fg">

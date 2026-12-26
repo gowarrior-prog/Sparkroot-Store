@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { ProductArt } from "@/components/ProductArt";
+import { ProductThumb } from "@/components/ProductThumb";
 import { formatPKR } from "@/lib/format";
 import type { Product } from "@/types/store";
 
@@ -29,9 +29,9 @@ export function CartItemRow({
       <Link
         href={`/product/${product.id}`}
         aria-label={`View ${product.name}`}
-        className="shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-[20px] bg-tile grid place-items-center border border-line/40 hover:border-fg/30 transition-colors"
+        className="relative overflow-hidden shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-[20px] bg-tile grid place-items-center border border-line/40 hover:border-fg/30 transition-colors"
       >
-        <ProductArt svgKey={product.svgKey} className="w-14 h-14 text-fg" />
+        <ProductThumb product={product} iconClassName="w-14 h-14 text-fg" />
       </Link>
 
       <div className="flex-1 min-w-0 flex flex-wrap gap-4 sm:gap-6 items-center justify-between">
@@ -50,7 +50,7 @@ export function CartItemRow({
           </span>
         </div>
 
-        <div className="flex items-center gap-4 sm:gap-5">
+        <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:gap-5">
           <div className="flex items-center gap-0.5 h-12 px-1 rounded-full border-[1.5px] border-line bg-card">
             <button
               type="button"
@@ -77,7 +77,7 @@ export function CartItemRow({
             </button>
           </div>
 
-          <span className="min-w-[96px] text-right text-[17px] font-semibold tabular-nums text-fg">
+          <span className="hidden sm:block min-w-[96px] text-right text-[17px] font-semibold tabular-nums text-fg">
             {formatPKR(product.price * quantity)}
           </span>
 

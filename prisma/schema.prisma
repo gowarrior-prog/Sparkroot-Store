@@ -41,6 +41,7 @@ model User {
   addresses    Json         @default("[]")
   orders       Order[]
   pushDevices  PushDevice[]
+  appInstalls  AppInstall[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -58,6 +59,20 @@ model PushDevice {
 
   @@index([userId])
   @@index([guestTokenHash])
+}
+
+/// Devices on which the SparkRoot app was installed.
+model AppInstall {
+  id             String   @id
+  platform       String
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  guestTokenHash String?
+  createdAt      DateTime @default(now())
+  lastOpenAt     DateTime @default(now())
+
+  @@index([lastOpenAt])
+  @@index([userId])
 }
 
 model Category {

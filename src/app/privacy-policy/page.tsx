@@ -41,7 +41,8 @@ const SECTIONS = [
     title: "Cookies, Storage & Security",
     body: [
       "SparkRoot uses essential, signed HttpOnly session cookies (with SameSite=Lax and Secure flags in production) to keep you signed in and enforce role-based access control.",
-      "Browser local storage is used only for non-sensitive storefront preferences such as theme selection, shopping cart items, and wishlist IDs—never for storing passwords, auth tokens, or sensitive credentials. Passwords are hashed using bcrypt, and all traffic is transmitted over HTTPS.",
+      "When you install the SparkRoot app, we record a random device number, whether it is an Android phone, an iPhone or a computer, when the app was installed and last opened, and the account or guest order used on it. This shows us how many people use the app.",
+      "Browser local storage is used only for non-sensitive storefront preferences such as theme selection, shopping cart items, wishlist IDs, and the random device number—never for storing passwords, auth tokens, or sensitive credentials. Passwords are hashed using bcrypt, and all traffic is transmitted over HTTPS.",
     ],
   },
   {

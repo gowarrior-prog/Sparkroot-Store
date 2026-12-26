@@ -13,7 +13,7 @@ export function ToastContainer() {
 
   return (
     <div
-      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"
+      className="fixed bottom-20 md:bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"
       aria-live="polite"
     >
       {toasts.map((toast) => (

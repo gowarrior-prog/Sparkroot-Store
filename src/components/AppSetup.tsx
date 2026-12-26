@@ -2,11 +2,17 @@
 
 import { useEffect } from "react";
 import { playChime, unlockChime } from "@/lib/chime";
+import { reportInstall } from "@/lib/installReport";
 import { refreshPush } from "@/lib/pushClient";
 import { countUnread, useAlertsStore, wasGuest } from "@/store/alertsStore";
 import { useAuthStore } from "@/store/authStore";
 
 const CHECK_EVERY_MS = 30_000;
+/** Without push, checking is the only way news arrives, so do it more often. */
+const CHECK_WITHOUT_PUSH_MS = 10_000;
+
+const hasPush = () =>
+  "Notification" in window && Notification.permission === "granted";
 
 /**
  * Registers the service worker, links this device to the signed-in account for
@@ -29,11 +35,17 @@ export function AppSetup() {
   }, []);
 
   useEffect(() => {
+    const onInstalled = () => void reportInstall(true);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => window.removeEventListener("appinstalled", onInstalled);
+  }, []);
+
+  useEffect(() => {
     window.addEventListener("pointerdown", unlockChime);
     window.addEventListener("keydown", unlockChime);
     // public/sw.js posts a message to open pages when a notification arrives
-    const onPush = () => {
-      playChime();
+    const onPush = (event: MessageEvent) => {
+      event.ports[0]?.postMessage(playChime());
       void load();
     };
     navigator.serviceWorker?.addEventListener("message", onPush);
@@ -46,6 +58,7 @@ export function AppSetup() {
 
   useEffect(() => {
     if (!authChecked) return;
+    void reportInstall();
     refreshPush().catch((error) =>
       console.error("Notification refresh failed:", error)
     );
@@ -65,7 +78,10 @@ export function AppSetup() {
       if (document.visibilityState === "visible") void load();
     };
     check();
-    const timer = window.setInterval(check, CHECK_EVERY_MS);
+    const timer = window.setInterval(
+      check,
+      hasPush() ? CHECK_EVERY_MS : CHECK_WITHOUT_PUSH_MS
+    );
     document.addEventListener("visibilitychange", check);
     return () => {
       window.clearInterval(timer);

@@ -35,8 +35,12 @@ export function StoreHydrator() {
         setAuthChecked(true);
       });
 
-    if (!useAdminStore.getState().hasHydratedCatalog) {
-      void fetchProducts();
+    // The admin panel loads its own, complete product list
+    if (
+      !useAdminStore.getState().hasHydratedCatalog &&
+      !window.location.pathname.startsWith("/admin")
+    ) {
+      void fetchProducts("card");
       void fetchCategories();
     }
     void fetchStorefrontMeta();

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { createSupabaseBrowserClient } from "@/lib/supabase";
 import { useAuthStore } from "@/store/authStore";
 
 const VISITOR_STORAGE_KEY = "sparkroot-visitor-id";
@@ -52,34 +51,44 @@ export function VisitorTracker() {
       return;
     }
 
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase || channelRef.current) return;
+    let cancelled = false;
+    let channel: RealtimeChannel | null = null;
 
-    const visitorId = getOrCreateVisitorId();
-    const channel = supabase.channel("online-users", {
-      config: {
-        presence: { key: visitorId },
-      },
-    });
-    channelRef.current = channel;
+    // Only counts visitors, so it waits until the page itself is ready
+    const timer = window.setTimeout(async () => {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase");
+      const supabase = createSupabaseBrowserClient();
+      if (cancelled || !supabase || channelRef.current) return;
 
-    channel.subscribe(async (status) => {
-      if (status === "SUBSCRIBED") {
-        subscribedRef.current = true;
-        await channel.track({
-          pathname: latestPathRef.current,
-          userId: latestUserIdRef.current,
-          online_at: new Date().toISOString(),
-        });
-      }
-    });
+      const visitorId = getOrCreateVisitorId();
+      const joined = supabase.channel("online-users", {
+        config: {
+          presence: { key: visitorId },
+        },
+      });
+      channel = joined;
+      channelRef.current = joined;
+
+      joined.subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          subscribedRef.current = true;
+          await joined.track({
+            pathname: latestPathRef.current,
+            userId: latestUserIdRef.current,
+            online_at: new Date().toISOString(),
+          });
+        }
+      });
+
+    }, 3000);
 
     return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
       subscribedRef.current = false;
       channelRef.current = null;
-      void channel.untrack().finally(() => {
-        void channel.unsubscribe();
-      });
+      const ch = channel;
+      if (ch) void ch.untrack().finally(() => void ch.unsubscribe());
     };
   }, [isAdminRoute]);
 

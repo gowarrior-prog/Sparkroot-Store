@@ -41,7 +41,7 @@ FIREBASE_CLIENT_EMAIL=   # client_email from the service account file
 FIREBASE_PRIVATE_KEY=""  # private_key from the service account file, keep the \n
 ```
 
-7. On an existing database, run `prisma/push-device.sql` and then `prisma/guest-orders-and-options.sql`, once each. They link devices to accounts and guests, and save the chosen colour and size on orders.
+7. On an existing database, run `prisma/push-device.sql` and then `prisma/guest-orders-and-options.sql`, once each. They link devices to accounts and guests, and save the chosen colour and size on orders. Then run `prisma/app-installs.sql` once, for the list under Admin → App installs.
 
 New orders, customer cancellations and contact messages notify admins only. Order status changes and replies notify only that customer: on devices where they are signed in, or on the browser a guest ordered or wrote from (for 30 days).
 

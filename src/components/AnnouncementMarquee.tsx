@@ -3,7 +3,7 @@
 import React from "react";
 
 const MARQUEE_ITEMS = [
-  "Everythingyou need in one place.",
+  "Everything you need in one place.",
   "Cash on delivery",
   "7-day easy returns",
   "New products every week",

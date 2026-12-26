@@ -261,7 +261,7 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 w-full bg-bg/90 backdrop-blur-md border-b border-line/80">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-4">
+        <div className="flex h-16 items-center justify-between gap-2 sm:gap-4">
           {/* Brand Logo */}
           <Link href="/" className="shrink-0 focus:outline-none">
             <Logo size="sm" subtitle="EVERYTHING STORE" />

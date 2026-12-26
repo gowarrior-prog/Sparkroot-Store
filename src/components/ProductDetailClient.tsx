@@ -421,6 +421,28 @@ export function ProductDetailClient({
           </div>
         </section>
 
+        {/* Phones: price and Buy now stay in reach while scrolling */}
+        <div className="md:hidden sticky bottom-0 z-30 flex items-center gap-3 border-t border-line bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={product.stock <= 0}
+            className="h-12 flex-1 rounded-full border-[1.5px] border-fg text-sm font-semibold text-fg cursor-pointer disabled:opacity-50"
+          >
+            Add to cart
+          </button>
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            disabled={product.stock <= 0}
+            className="h-12 flex-1 rounded-full bg-accent text-sm font-semibold text-accent-fg cursor-pointer disabled:opacity-50"
+          >
+            {product.stock <= 0
+              ? "Out of stock"
+              : `Buy · ${formatPKR(product.price * qty)}`}
+          </button>
+        </div>
+
         {/* Related Products */}
         <section className="mx-auto max-w-[1200px] px-6 pb-20 space-y-7">
           <h2 className="font-heading text-3xl font-bold tracking-tight text-fg">

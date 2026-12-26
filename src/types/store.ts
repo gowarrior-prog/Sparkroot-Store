@@ -83,6 +83,20 @@ export interface Order {
   status: "Pending" | "Confirmed" | "Dispatched" | "Delivered" | "Cancelled";
 }
 
+export interface AppInstallReport {
+  total: number;
+  activeThisWeek: number;
+  platforms: Array<{ name: string; count: number }>;
+  installs: Array<{
+    id: string;
+    platform: string;
+    name?: string;
+    contact?: string;
+    installedAt: string;
+    lastOpenAt: string;
+  }>;
+}
+
 /** One line in the header bell. */
 export interface AlertItem {
   id: string;

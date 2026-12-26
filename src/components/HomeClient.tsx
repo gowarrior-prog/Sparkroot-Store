@@ -148,7 +148,7 @@ export function HomeClient({
             </div>
 
             {/* Right Plain Card Tile with Logo Mark + Wordmark Only */}
-            <div className="lg:col-span-6 flex justify-center lg:justify-end">
+            <div className="hidden lg:flex lg:col-span-6 lg:justify-end">
               <div className="relative w-full max-w-[420px] aspect-square">
                 <div
                   className="pointer-events-none absolute -inset-3.5 rounded-[56px] border-[1.5px] border-line"

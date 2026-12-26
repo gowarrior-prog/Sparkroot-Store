@@ -77,7 +77,7 @@ export function InstallHelp({
           : []),
       ]
     : [
-        "Open this page in Chrome or Edge.",
+        "Open this page in Chrome.",
         "Open the browser menu (⋮ or ⋯).",
         "Choose “Install app” or “Add to Home screen”.",
       ];
