@@ -150,7 +150,19 @@ export async function DELETE(
     if (auth.response) return auth.response;
 
     const { id } = await context.params;
-    await prisma.orderItem.deleteMany({ where: { productId: id } });
+    // Order lines point at the product, so deleting it would erase order history
+    const orderLines = await prisma.orderItem.count({
+      where: { productId: id },
+    });
+    if (orderLines > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "This product is part of past orders, so it cannot be deleted. Set its stock to 0 to stop selling it.",
+        },
+        { status: 409 }
+      );
+    }
     await prisma.product.delete({ where: { id } });
     revalidateTag(PRODUCTS_CACHE_TAG, "max");
     revalidatePath("/shop");

@@ -112,7 +112,7 @@ export function SuccessClient() {
                 Arrives
               </span>
               <span className="font-heading text-[22px] font-bold tracking-tight text-fg">
-                In 2 to 4 days
+                Within 7 days
               </span>
             </div>
 
