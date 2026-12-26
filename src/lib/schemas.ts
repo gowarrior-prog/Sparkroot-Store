@@ -39,6 +39,16 @@ export const checkoutSchema = z.object({
   paymentMethod: z.literal("COD"),
 });
 
+export const orderItemsSchema = z
+  .array(
+    z.object({
+      productId: z.string().trim().min(1).max(64),
+      quantity: z.number().int().min(1).max(99),
+    })
+  )
+  .min(1)
+  .max(50);
+
 export const loginSchema = z.object({
   email: z.string().trim().min(2, "Enter your email or username").max(160),
   password: z.string().min(6, "Password must be at least 6 characters").max(128),
@@ -52,7 +62,7 @@ export const signupSchema = z
       .string()
       .trim()
       .regex(/^\+?[0-9\s\-()]{7,20}$/, "Enter a valid phone number"),
-    password: z.string().min(6, "Password must be at least 6 characters").max(128),
+    password: z.string().min(8, "Password must be at least 8 characters").max(128),
     confirmPassword: z.string().min(6, "Confirm your password").max(128),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -164,7 +174,7 @@ export const changePasswordSchema = z
       .max(128),
     newPassword: z
       .string()
-      .min(6, "New password must be at least 6 characters")
+      .min(8, "New password must be at least 8 characters")
       .max(128),
     confirmPassword: z
       .string()
@@ -180,6 +190,17 @@ export type NewsletterInput = z.infer<typeof newsletterSchema>;
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
+export const pushNotificationSchema = z.object({
+  title: cleanText(2, 80, "Title is required"),
+  body: cleanText(2, 240, "Message is required"),
+  url: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^\/(?![/\\])/, "Use a page on this site, such as /shop"),
+});
+export type PushNotificationInput = z.infer<typeof pushNotificationSchema>;
+
 export type ContactInput = z.infer<typeof contactSchema>;
 export type ReturnRequestInput = z.infer<typeof returnRequestSchema>;
 export type ProductInput = z.infer<typeof productSchema>;

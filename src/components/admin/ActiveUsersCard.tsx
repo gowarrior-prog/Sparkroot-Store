@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Activity, Eye } from "lucide-react";
+import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
 
 interface PresencePayload {
@@ -19,14 +20,13 @@ type ConnectionState = "connecting" | "live" | "error" | "unavailable";
 export function ActiveUsersCard() {
   const [activeCount, setActiveCount] = useState<number>(0);
   const [pageBreakdown, setPageBreakdown] = useState<PageBreakdown[]>([]);
-  const [connState, setConnState] = useState<ConnectionState>("connecting");
+  const [connState, setConnState] = useState<ConnectionState>(() =>
+    isSupabaseConfigured() ? "connecting" : "unavailable"
+  );
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      setConnState("unavailable");
-      return;
-    }
+    if (!supabase) return;
 
     let cancelled = false;
     let activeChannel: ReturnType<typeof supabase.channel> | null = null;

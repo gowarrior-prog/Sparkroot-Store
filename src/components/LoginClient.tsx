@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Heart, Moon, Sun } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { useMounted } from "@/hooks/useMounted";
 import { useZodForm } from "@/hooks/useZodForm";
 import {
   loginSchema,
@@ -20,9 +21,10 @@ import type { User } from "@/types/store";
 
 export function LoginClient() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [mode, setMode] = useState<"in" | "up">("in");
-  const [authError, setAuthError] = useState<string | null>(null);
+  // undefined = nothing set yet, so show the OAuth error from the URL if any
+  const [authErrorState, setAuthError] = useState<string | null | undefined>();
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showLoginPass, setShowLoginPass] = useState(false);
@@ -35,15 +37,14 @@ export function LoginClient() {
   const signup = useAuthStore((s) => s.signup);
   const showToast = useToastStore((s) => s.showToast);
 
-  useEffect(() => {
-    setMounted(true);
-    if (typeof window !== "undefined") {
-      const errParam = new URLSearchParams(window.location.search).get("error");
-      if (errParam) {
-        setAuthError(errParam);
-      }
-    }
-  }, []);
+  const urlError = useMemo(
+    () =>
+      mounted
+        ? new URLSearchParams(window.location.search).get("error")
+        : null,
+    [mounted]
+  );
+  const authError = authErrorState === undefined ? urlError : authErrorState;
 
   const loginForm = useZodForm<LoginInput>({
     schema: loginSchema,
@@ -321,7 +322,7 @@ export function LoginClient() {
                       value={loginForm.values.password}
                       onChange={loginForm.onChange}
                       onBlur={loginForm.onBlur}
-                      placeholder="At least 6 characters"
+                      placeholder="At least 8 characters"
                       className={cn(
                         inputClass(Boolean(loginForm.errors.password)),
                         "pr-12"

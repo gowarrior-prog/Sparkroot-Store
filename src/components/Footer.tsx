@@ -1,7 +1,11 @@
 import React from "react";
 import Link from "next/link";
+import { InstallAppButton } from "@/components/InstallAppButton";
 import { Logo } from "@/components/Logo";
+import { NotificationsButton } from "@/components/NotificationsButton";
 
+// prefetch={false} on /login and /account: src/proxy.ts locks the visitor to the
+// login page as soon as /login is requested, and a prefetch counts as a request.
 export function Footer() {
   return (
     <footer
@@ -13,6 +17,10 @@ export function Footer() {
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-4">
             <Logo size="xl" subtitle="EVERYTHING STORE" />
+            <div className="flex flex-wrap gap-2.5">
+              <InstallAppButton className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg hover:opacity-90 transition-opacity" />
+              <NotificationsButton className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-card px-5 text-sm font-semibold text-fg hover:bg-tile transition-colors" />
+            </div>
           </div>
 
           {/* Links Columns */}
@@ -23,22 +31,22 @@ export function Footer() {
               </h3>
               <ul className="space-y-2.5 text-fg">
                 <li>
-                  <Link href="#new-arrivals" className="hover:text-muted transition-colors">
+                  <Link href="/#new-arrivals" className="hover:text-muted transition-colors">
                     New arrivals
                   </Link>
                 </li>
                 <li>
-                  <Link href="#categories" className="hover:text-muted transition-colors">
+                  <Link href="/shop?cat=watches" className="hover:text-muted transition-colors">
                     Watches
                   </Link>
                 </li>
                 <li>
-                  <Link href="#deals" className="hover:text-muted transition-colors">
+                  <Link href="/#deals" className="hover:text-muted transition-colors">
                     Sale
                   </Link>
                 </li>
                 <li>
-                  <Link href="#categories" className="hover:text-muted transition-colors">
+                  <Link href="/shop?cat=toys" className="hover:text-muted transition-colors">
                     Toys
                   </Link>
                 </li>
@@ -51,22 +59,22 @@ export function Footer() {
               </h3>
               <ul className="space-y-2.5 text-fg">
                 <li>
-                  <Link href="#why-us" className="hover:text-muted transition-colors">
+                  <Link href="/orders" className="hover:text-muted transition-colors">
                     My orders
                   </Link>
                 </li>
                 <li>
-                  <Link href="#why-us" className="hover:text-muted transition-colors">
+                  <Link href="/returns" className="hover:text-muted transition-colors">
                     Returns
                   </Link>
                 </li>
                 <li>
-                  <Link href="#newsletter" className="hover:text-muted transition-colors">
+                  <Link href="/contact" className="hover:text-muted transition-colors">
                     Contact us
                   </Link>
                 </li>
                 <li>
-                  <Link href="#why-us" className="hover:text-muted transition-colors">
+                  <Link href="/about" className="hover:text-muted transition-colors">
                     About us
                   </Link>
                 </li>
@@ -89,22 +97,22 @@ export function Footer() {
               </h3>
               <ul className="space-y-2.5 text-fg">
                 <li>
-                  <Link href="/" className="hover:text-muted transition-colors">
+                  <Link href="/account" prefetch={false} className="hover:text-muted transition-colors">
                     My account
                   </Link>
                 </li>
                 <li>
-                  <Link href="/" className="hover:text-muted transition-colors">
+                  <Link href="/login" prefetch={false} className="hover:text-muted transition-colors">
                     Sign in
                   </Link>
                 </li>
                 <li>
-                  <Link href="/" className="hover:text-muted transition-colors">
+                  <Link href="/cart" className="hover:text-muted transition-colors">
                     Cart
                   </Link>
                 </li>
                 <li>
-                  <Link href="/" className="hover:text-muted transition-colors">
+                  <Link href="/checkout" className="hover:text-muted transition-colors">
                     Checkout
                   </Link>
                 </li>

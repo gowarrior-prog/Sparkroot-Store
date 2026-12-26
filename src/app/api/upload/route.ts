@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 import { createSupabaseAdminClient, SPARK_BUCKET } from "@/lib/supabase";
 import { requireAdmin } from "@/lib/authGuard";
 
@@ -21,7 +23,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "File is required" }, { status: 400 });
     }
 
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "Image must be smaller than 4 MB" },
+        { status: 413 }
+      );
+    }
+
     const arrayBuffer = await file.arrayBuffer();
+    // WebP files start with "RIFF", a 4-byte size, then "WEBP"
+    const header = Buffer.from(arrayBuffer).toString("latin1", 0, 12);
+    if (!header.startsWith("RIFF") || header.slice(8) !== "WEBP") {
+      return NextResponse.json(
+        { error: "Only WebP images can be uploaded" },
+        { status: 400 }
+      );
+    }
+
     const fileName = `products/${Date.now()}-${Math.random()
       .toString(36)
       .slice(2, 8)}.webp`;

@@ -20,6 +20,26 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Push notifications
+
+Admins send them from **Admin → Notifications**. Visitors opt in with "Get notifications" in the footer or mobile menu. On iPhone and iPad the app must be added to the Home Screen first.
+
+1. In the [Firebase Console](https://console.firebase.google.com), create a project and add a Web app.
+2. Copy the web config from Project settings → General.
+3. Generate a key pair in Project settings → Cloud Messaging → Web Push certificates.
+4. Generate a private key in Project settings → Service accounts. Never commit that file.
+5. Add these to `.env` and to the hosting provider's environment variables, then rebuild:
+
+```bash
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+NEXT_PUBLIC_FIREBASE_VAPID_KEY=
+FIREBASE_CLIENT_EMAIL=   # client_email from the service account file
+FIREBASE_PRIVATE_KEY=""  # private_key from the service account file, keep the \n
+```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

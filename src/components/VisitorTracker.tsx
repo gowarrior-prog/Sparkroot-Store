@@ -33,8 +33,11 @@ export function VisitorTracker() {
   const subscribedRef = useRef(false);
   const latestPathRef = useRef(pathname);
   const latestUserIdRef = useRef(userId);
-  latestPathRef.current = pathname;
-  latestUserIdRef.current = userId;
+
+  useEffect(() => {
+    latestPathRef.current = pathname;
+    latestUserIdRef.current = userId;
+  }, [pathname, userId]);
 
   useEffect(() => {
     if (isAdminRoute) {

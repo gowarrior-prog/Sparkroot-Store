@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Heart, Plus, ShoppingBag } from "lucide-react";
 import { ProductArt } from "@/components/ProductArt";
+import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
 import { PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
 import { useCartStore } from "@/store/cartStore";
@@ -28,16 +29,12 @@ export function ProductCard({
   priority = false,
 }: ProductCardProps) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const addItem = useCartStore((s) => s.addItem);
   const toggleWishlist = useWishlistStore((s) => s.toggleItem);
   const wishlistItems = useWishlistStore((s) => s.items);
   const theme = useThemeStore((s) => s.theme);
   const showToast = useToastStore((s) => s.showToast);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const wishlisted = mounted && wishlistItems.includes(product.id);
   const isDark = mounted && theme === "sparkroot-dark";

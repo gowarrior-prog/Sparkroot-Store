@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Moon, Sun } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { useMounted } from "@/hooks/useMounted";
 import { formatPKR } from "@/lib/format";
 import { useOrdersStore } from "@/store/ordersStore";
 import { useThemeStore } from "@/store/themeStore";
@@ -21,23 +22,18 @@ export function SuccessClient() {
   const searchParams = useSearchParams();
   const orderIdParam = searchParams.get("order");
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const orders = useOrdersStore((s) => s.orders);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const order = mounted
-    ? (orderIdParam
-        ? orders.find((o) => o.id === orderIdParam)
-        : orders[0]) ?? orders[0]
+    ? orderIdParam
+      ? orders.find((o) => o.id === orderIdParam)
+      : orders[0]
     : undefined;
 
-  const displayOrderId = order?.id ?? orderIdParam ?? "SR-1042";
-  const displayTotal = order?.total ?? 12900;
+  const displayOrderId = order?.id ?? orderIdParam;
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-fg">
@@ -96,8 +92,16 @@ export function SuccessClient() {
             </h1>
 
             <p className="max-w-[460px] text-base sm:text-[17px] leading-relaxed text-muted">
-              We have recorded your order details. Order number{" "}
-              <span className="text-fg font-semibold">#{displayOrderId}</span>
+              We have recorded your order details.
+              {displayOrderId && (
+                <>
+                  {" "}
+                  Order number{" "}
+                  <span className="text-fg font-semibold">
+                    #{displayOrderId}
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
@@ -130,7 +134,7 @@ export function SuccessClient() {
                 Total
               </span>
               <span className="font-heading text-[22px] font-bold tracking-tight tabular-nums text-fg">
-                {formatPKR(displayTotal)}
+                {order ? formatPKR(order.total) : "—"}
               </span>
             </div>
           </div>
@@ -196,7 +200,7 @@ export function SuccessClient() {
             <Link href="/cart" className="hover:underline">
               Cart
             </Link>
-            <Link href="/login" className="hover:underline">
+            <Link href="/login" prefetch={false} className="hover:underline">
               Account
             </Link>
           </span>

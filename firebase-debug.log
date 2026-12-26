@@ -1,0 +1,20 @@
+[debug] [2026-12-26T08:28:13.222Z] ----------------------------------------------------------------------
+[debug] [2026-12-26T08:28:13.225Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\gowor\AppData\Local\pnpm\global\v11\64bc-1a2b175af67-66682d0b3f3e54d6\node_modules\firebase-tools\lib\bin\firebase.js init
+[debug] [2026-12-26T08:28:13.226Z] CLI Version:   16.0.1
+[debug] [2026-12-26T08:28:13.226Z] Platform:      win32
+[debug] [2026-12-26T08:28:13.226Z] Node Version:  v24.13.0
+[debug] [2026-12-26T08:28:13.226Z] Detected Agent: unknown
+[debug] [2026-12-26T08:28:13.226Z] Time:          Sat Dec 26 2026 13:28:13 GMT+0500 (Pakistan Standard Time)
+[debug] [2026-12-26T08:28:13.226Z] ----------------------------------------------------------------------
+[debug] 
+[info] 
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  D:\Sparkroot\sparkroot-store
+

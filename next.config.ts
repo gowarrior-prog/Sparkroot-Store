@@ -8,7 +8,7 @@ const cspHeader = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https://*.supabase.co",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com",
   "frame-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -17,9 +17,10 @@ const cspHeader = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["pg", "argon2"],
+  serverExternalPackages: ["pg", "argon2", "firebase-admin"],
   images: {
     formats: ["image/webp"],
     remotePatterns: [
@@ -48,6 +49,10 @@ const nextConfig: NextConfig = {
             value: cspHeader,
           },
           {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000",
+          },
+          {
             key: "X-Content-Type-Options",
             value: "nosniff",
           },
@@ -63,6 +68,12 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
         ],
       },
     ];

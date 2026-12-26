@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
+  Bell,
   Eye,
   EyeOff,
   FolderTree,
@@ -29,10 +30,12 @@ import { Logo } from "@/components/Logo";
 import { ProductArt } from "@/components/ProductArt";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { ActiveUsersCard } from "@/components/admin/ActiveUsersCard";
+import { PushPanel } from "@/components/admin/PushPanel";
 import { formatPKR } from "@/lib/format";
 import { calculateOrderStats } from "@/lib/calculations";
 import { convertFileToWebp, PRODUCT_BLUR_DATA_URL } from "@/lib/imageWebp";
 import { sanitizeClientText } from "@/lib/security/dompurify";
+import { useMounted } from "@/hooks/useMounted";
 import { useZodForm } from "@/hooks/useZodForm";
 import {
   categorySchema,
@@ -59,6 +62,7 @@ type AdminTab =
   | "customers"
   | "returns"
   | "messages"
+  | "notifications"
   | "analytics"
   | "password";
 
@@ -77,7 +81,7 @@ function formatCompactPKR(amount: number): string {
 
 export function AdminClient() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [tab, setTab] = useState<AdminTab>("dashboard");
   const [search, setSearch] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
@@ -113,7 +117,6 @@ export function AdminClient() {
   const [convertingWebp, setConvertingWebp] = useState(false);
 
   const user = useAuthStore((s) => s.user);
-  const login = useAuthStore((s) => s.login);
   const logout = useAuthStore((s) => s.logout);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
@@ -196,7 +199,6 @@ export function AdminClient() {
   }, [tab]);
 
   useEffect(() => {
-    setMounted(true);
     void fetchProducts();
     void fetchCategories();
     void fetchStorefrontMeta();
@@ -562,6 +564,7 @@ export function AdminClient() {
       icon: Mail,
       count: unreadMessagesCount || undefined,
     },
+    { key: "notifications", label: "Notifications", icon: Bell },
     { key: "analytics", label: "Analytics", icon: BarChart3 },
     { key: "password", label: "Change password", icon: Lock },
   ];
@@ -693,6 +696,7 @@ export function AdminClient() {
           <div className="flex flex-col gap-2.5 pt-1">
             <Link
               href="/login"
+              prefetch={false}
               className="inline-flex items-center justify-center h-12 rounded-full bg-accent text-accent-fg text-sm font-semibold hover:opacity-90 transition-opacity"
             >
               Go to Sign in
@@ -2240,6 +2244,8 @@ export function AdminClient() {
           </div>
         )}
 
+        {tab === "notifications" && <PushPanel />}
+
         {/* 10. CHANGE PASSWORD */}
         {tab === "password" && (
           <form
@@ -2308,7 +2314,7 @@ export function AdminClient() {
                     value={passwordForm.values.newPassword}
                     onChange={passwordForm.onChange}
                     onBlur={passwordForm.onBlur}
-                    placeholder="At least 6 characters"
+                    placeholder="At least 8 characters"
                     className={cn(
                       inputClass(Boolean(passwordForm.errors.newPassword)),
                       "pr-12"

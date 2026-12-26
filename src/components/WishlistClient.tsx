@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { PageHeader } from "@/components/PageHeader";
 import { ProductCard } from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
+import { useMounted } from "@/hooks/useMounted";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useAdminStore } from "@/store/adminStore";
 import type { Product } from "@/types/store";
@@ -17,14 +18,13 @@ interface WishlistClientProps {
 }
 
 export function WishlistClient({ initialProducts }: WishlistClientProps) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const wishlistIds = useWishlistStore((s) => s.items);
   const clearWishlist = useWishlistStore((s) => s.clearWishlist);
   const storeProducts = useAdminStore((s) => s.products);
   const hydrateCatalog = useAdminStore((s) => s.hydrateCatalog);
 
   useEffect(() => {
-    setMounted(true);
     hydrateCatalog(initialProducts);
   }, [hydrateCatalog, initialProducts]);
 

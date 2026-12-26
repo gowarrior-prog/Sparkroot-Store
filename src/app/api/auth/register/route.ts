@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/password";
 import { signupSchema } from "@/lib/schemas";
@@ -14,6 +15,9 @@ import { toPublicSessionUser } from "@/lib/authGuard";
 
 export async function POST(req: Request) {
   try {
+    const limited = rateLimit(req, "register", 5, 3600);
+    if (limited) return limited;
+
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json(

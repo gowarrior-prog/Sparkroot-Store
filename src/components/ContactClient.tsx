@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -17,7 +17,11 @@ import { contactSchema, type ContactInput } from "@/lib/schemas";
 import { useAdminStore } from "@/store/adminStore";
 import { useToastStore } from "@/store/toastStore";
 import { cn } from "@/lib/utils";
-import type { UserMessageItem } from "@/components/MessagesClient";
+import type { ContactMessage } from "@/types/store";
+import {
+  fetchMyMessages,
+  type UserMessageItem,
+} from "@/components/MessagesClient";
 
 const CHANNELS = [
   {
@@ -61,22 +65,15 @@ export function ContactClient() {
   const addMessage = useAdminStore((s) => s.addMessage);
   const showToast = useToastStore((s) => s.showToast);
 
-  const loadMyMessages = useCallback(async () => {
-    try {
-      const res = await fetch("/api/messages/my", { cache: "no-store" });
-      if (!res.ok) return;
-      const json = (await res.json()) as { messages?: UserMessageItem[] };
-      if (Array.isArray(json.messages)) {
-        setMyMessages(json.messages);
-      }
-    } catch {
-      // Ignore network errors
-    }
-  }, []);
-
   useEffect(() => {
-    void loadMyMessages();
-  }, [loadMyMessages]);
+    let cancelled = false;
+    void fetchMyMessages().then((next) => {
+      if (!cancelled && next) setMyMessages(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const form = useZodForm<ContactInput>({
     schema: contactSchema,
@@ -89,29 +86,25 @@ export function ContactClient() {
   });
 
   const handleSubmit = form.handleSubmit(async (data) => {
-    addMessage({
-      id: `msg-${Date.now()}`,
-      name: data.name,
-      email: data.email,
-      subject: data.subject,
-      message: data.message,
-      createdAt: new Date().toISOString(),
-      status: "Unread",
-    });
-    setSent(true);
-    showToast("Message sent to SparkRoot");
-    form.reset();
-
     try {
-      await fetch("/api/messages", {
+      const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      await loadMyMessages();
+      if (!res.ok) throw new Error("Request failed");
+      const json = (await res.json()) as { message: ContactMessage };
+      addMessage(json.message);
     } catch {
-      // Ignore network errors
+      showToast("Message not sent. Please try again.", "danger");
+      return;
     }
+
+    setSent(true);
+    showToast("Message sent to SparkRoot");
+    form.reset();
+    const next = await fetchMyMessages();
+    if (next) setMyMessages(next);
   });
 
   const inputClass = (hasError?: boolean) =>

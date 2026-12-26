@@ -19,7 +19,8 @@ export function sanitizeSafeUrl(
   const trimmed = rawUrl.replace(/[\u0000-\u001F\u007F\s]/g, "");
   if (!trimmed) return fallback;
 
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+  // Browsers read "/\\host" as "//host", which would leave this site
+  if (/^\/(?![/\\])/.test(trimmed)) {
     return trimmed;
   }
   if (trimmed.startsWith("#")) {
